@@ -21,22 +21,36 @@ storing what it answers are the application's job — see
 It does not send alerts, render reports or generate PDFs. Those need mail, templates and a
 queue, and a library that drags them in stops being a library.
 
-## State of the extraction
+## Install
 
-Being carved out of Routly module by module. Each step moves code without changing
-behaviour, proven by Routly's own suite staying green — 794 tests at the time of writing.
+```sh
+npm install fleet-telematics-analytics
+```
 
-| In the package  |                                                                           |
-| --------------- | ------------------------------------------------------------------------- |
-| Geometry        | haversine distance, point-in-polygon, point-in-circle                     |
-| Geofence shapes | `GeofenceData`, `GeofenceMatch`, `VehicleGeofenceState`, `GeoJSONPolygon` |
-| Scoring         | penalty-to-score curve, violation vocabulary                              |
-| `StateStore`    | the port a stateful calculator writes through                             |
+Not published yet; inside this workspace use `workspace:*`.
 
-| Still in Routly                                                       | Why it has not moved                                                                                        |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Calculators — trips, idle, speeding, harsh driving, fuel, eco, driver | four files reach into Prisma; needs `ConfigStore` first                                                     |
-| Normalizer and sensor mapping                                         | depends on `CalibrationPoint` and `isUsableCalibration`, which sit in a private package next to zod schemas |
+## What is inside
+
+| Area | Exports |
+|---|---|
+| Batch pipeline | `processMessagesBatch`: messages and prior calculator state in, events and new state out |
+| Calculators | trips, idle, speeding, harsh driving, fuel, eco-driving, geofences; `getCalculatorNames` |
+| Interval engine | `IntervalEngine`, `IntervalSweeper`, `ConnectivityMonitor`: closes and stores intervals through ports |
+| Profiles | `DEFAULT_PROFILES`, `LAYER_SCHEMAS`, layer resolution: thresholds per device, with defaults |
+| Scoring | penalty-to-score curve, violation vocabulary |
+| Geometry | haversine distance, point-in-polygon, point-in-circle |
+| Ports | `StateStore`, `EngineContext`, `JobContext`: what the host application implements |
+
+`processMessagesBatch` is pure: it reads the state it is given and returns the state to persist. Storage,
+configuration lookup and scheduling are ports the host supplies. [`apps/server`](../../apps/server) is a complete
+host implementation over PostgreSQL.
+
+```ts
+import { processMessagesBatch } from 'fleet-telematics-analytics';
+
+// contexts: one MessageContext per normalized message; states: calculator state per device.
+const { events, stateUpdates } = processMessagesBatch(contexts, states);
+```
 
 ## Licence
 
