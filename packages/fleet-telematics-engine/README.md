@@ -9,8 +9,11 @@ directly when you want the analytics inside your own backend instead of running 
 service. [Routly](https://github.com/assettrackhq/routly) works this way. Apache-2.0, so it can
 go into closed products.
 
+Until it is on npm, install the tarball attached to a
+[GitHub release](https://github.com/assettrackhq/fleet-telematics-engine/releases):
+
 ```sh
-npm install fleet-telematics-engine
+npm install https://github.com/assettrackhq/fleet-telematics-engine/releases/download/v0.4.0/fleet-telematics-engine-0.4.0.tgz
 # only if you store telemetry in ClickHouse:
 npm install @clickhouse/client
 ```

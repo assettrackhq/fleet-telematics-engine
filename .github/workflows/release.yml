@@ -1,0 +1,42 @@
+# ABOUTME: On a v* tag, builds and tests the workspace and attaches the library and SDK tarballs to a GitHub release.
+# ABOUTME: Consumers install the tarball by URL until the packages are on npm.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm type-check && pnpm lint && pnpm test
+
+      # The tag must match the library version, or the tarball name would lie.
+      - name: Check the tag matches the version
+        run: |
+          version=$(node -p "require('./packages/fleet-telematics-engine/package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, package $version"; exit 1; }
+
+      - name: Pack
+        run: |
+          mkdir out
+          pnpm --dir packages/fleet-telematics-engine pack --pack-destination "$PWD/out"
+          pnpm --dir packages/fleet-telematics-sdk pack --pack-destination "$PWD/out"
+          ls out
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/*.tgz --title "$GITHUB_REF_NAME" --generate-notes
