@@ -9,7 +9,7 @@ actually asks: where did this vehicle drive, how long did it sit with the engine
 where did it speed, where did somebody brake hard enough to matter, when did the tank lose
 forty litres in four minutes, and what is this driver's score.
 
-It is extracted from [Routly](https://github.com/assettrackhq/fleet-management-platform-routly), where it has run
+It is extracted from [Routly](https://github.com/assettrackhq/routly), where it has run
 against live fleets, and it is Apache-2.0 so it can be used in closed products.
 
 ## What it is not

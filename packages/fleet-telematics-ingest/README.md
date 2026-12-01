@@ -4,7 +4,7 @@ Telemetry ingest for fleet tracking: provider adapters (Flespi, Traccar, generic
 normalizer, sensor definitions, units, calibration and expressions. No web framework, no
 database and no application configuration inside: secrets and switches are passed in.
 
-Extracted from [Routly](https://github.com/assettrackhq/fleet-management-platform-routly), Apache-2.0.
+Extracted from [Routly](https://github.com/assettrackhq/routly), Apache-2.0.
 
 ```ts
 import { FlespiProvider, getProvider, registerProvider } from 'fleet-telematics-ingest';

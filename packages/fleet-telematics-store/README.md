@@ -6,7 +6,7 @@ A fleet writes a position every few seconds per vehicle and then asks for a mont
 at once. That is two different databases' idea of a good time, so the storage sits behind
 one interface and the application picks the engine by configuration rather than by import.
 
-Extracted from [Routly](https://github.com/assettrackhq/fleet-management-platform-routly), Apache-2.0.
+Extracted from [Routly](https://github.com/assettrackhq/routly), Apache-2.0.
 
 ## Why the shapes live here
 
