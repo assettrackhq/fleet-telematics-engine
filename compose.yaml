@@ -1,0 +1,52 @@
+# Server and Postgres. ClickHouse for telemetry is optional: docker compose --profile clickhouse up
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: engine
+      POSTGRES_PASSWORD: engine
+      POSTGRES_DB: engine
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U engine -d engine"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    profiles: [clickhouse]
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: engine
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8123/ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://engine:engine@postgres:5432/engine
+      ENGINE_ADMIN_TOKEN: ${ENGINE_ADMIN_TOKEN:-change-me-to-a-long-random-string}
+      HOST: 0.0.0.0
+      PORT: 8080
+      # postgres (default) or clickhouse; clickhouse needs the profile above and the CLICKHOUSE_* lines.
+      TELEMETRY_BACKEND: ${TELEMETRY_BACKEND:-postgres}
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_PASSWORD: engine
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres-data:
+  clickhouse-data:
