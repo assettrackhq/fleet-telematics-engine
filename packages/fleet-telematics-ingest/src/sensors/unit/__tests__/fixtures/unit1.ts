@@ -1,0 +1,47 @@
+import { storedUnit } from './types.js';
+export default storedUnit({
+  name: 'demo trailer (FMB920)',
+  trackerType: 'teltonika_fmb920',
+  sensors: [
+    {
+      id: 'draft_0',
+      type: 'speed',
+      name: 'speed',
+      index: 1,
+      parameter: 'position.speed',
+      unit: 'km/h',
+      calculationTable: [],
+      config: { unit: 'km/h' },
+    },
+    {
+      id: 'draft_1',
+      type: 'mileage',
+      name: 'mileage',
+      index: 1,
+      parameter: 'can.vehicle.mileage',
+      unit: 'km',
+      calculationTable: [],
+      config: { unit: 'km' },
+    },
+    {
+      id: 'draft_2',
+      type: 'external_voltage',
+      name: 'externalVoltage',
+      index: 1,
+      parameter: 'external.powersource.voltage',
+      unit: 'V',
+      calculationTable: [],
+      config: { unit: 'V' },
+    },
+    {
+      id: 'draft_3',
+      type: 'battery_level',
+      name: 'batteryVoltage',
+      index: 1,
+      parameter: 'battery.voltage',
+      unit: 'V',
+      calculationTable: [],
+      config: { unit: 'V' },
+    },
+  ],
+});
