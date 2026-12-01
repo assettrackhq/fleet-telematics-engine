@@ -1,0 +1,75 @@
+{
+  "name": "fleet-telematics-store",
+  "version": "0.3.0",
+  "description": "Telemetry storage for fleet tracking: one interface, PostgreSQL and ClickHouse behind it.",
+  "keywords": [
+    "telematics",
+    "fleet",
+    "fleet-management",
+    "gps",
+    "trip-detection",
+    "idle-time",
+    "speeding",
+    "harsh-braking",
+    "driving-behavior",
+    "driver-score",
+    "geofence",
+    "fuel-theft",
+    "eco-driving",
+    "vehicle-tracking",
+    "clickhouse",
+    "postgresql",
+    "time-series",
+    "telemetry-storage"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/assettrackhq/fleet-telematics-engine.git",
+    "directory": "packages/fleet-telematics-store"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./clickhouse": {
+      "development": "./src/clickhouse/index.ts",
+      "types": "./dist/clickhouse/index.d.ts",
+      "import": "./dist/clickhouse/index.js"
+    },
+    "./postgres": {
+      "development": "./src/postgres/index.ts",
+      "types": "./dist/postgres/index.d.ts",
+      "import": "./dist/postgres/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "schema",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts src/clickhouse/index.ts src/postgres/index.ts --format esm --dts",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@clickhouse/client": "^1.23.1"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "fleet-telematics-engine-workspace",
+  "private": true,
+  "description": "Headless fleet telematics engine: GPS positions in; trips, idle, speeding, harsh driving, fuel events, geofence visits and driver scores out.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r --filter './packages/*' build && pnpm -r --filter './apps/*' build",
+    "type-check": "pnpm -r type-check",
+    "test": "pnpm -r test",
+    "lint": "biome lint .",
+    "format": "biome check --write --linter-enabled=false ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.15",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": { "node": ">=26 <27" }
+}
