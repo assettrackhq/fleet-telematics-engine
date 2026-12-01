@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { timingSafeEqualUtf8 } from 'fleet-telematics-ingest';
+import { timingSafeEqualUtf8 } from 'fleet-telematics-engine';
 import { HttpError } from './errors.js';
 
 declare module 'fastify' {

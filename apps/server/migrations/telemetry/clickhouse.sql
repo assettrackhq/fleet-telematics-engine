@@ -1,4 +1,4 @@
--- ClickHouse schema for fleet-telematics-store: the state after every migration.
+-- ClickHouse schema for the fleet-telematics-engine telemetry store: the state after every migration.
 --
 -- Two placeholders, filled in by whoever applies this file:
 --   {{DATABASE}}  the database to create the objects in. Pass the same name as

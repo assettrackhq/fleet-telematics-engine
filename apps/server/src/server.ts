@@ -1,7 +1,7 @@
 // ABOUTME: Builds the whole service from its configuration: database, telemetry backend, pipeline, timers, HTTP.
 
 import Fastify, { type FastifyInstance } from 'fastify';
-import { ConnectivityMonitor, IntervalSweeper } from 'fleet-telematics-analytics';
+import { ConnectivityMonitor, IntervalSweeper } from 'fleet-telematics-engine';
 import { registerApp } from './app.js';
 import { TenantBus } from './bus.js';
 import type { Config } from './config.js';

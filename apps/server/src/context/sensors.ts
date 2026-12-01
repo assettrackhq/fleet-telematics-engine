@@ -1,6 +1,6 @@
 // ABOUTME: A device's sensor mapping, validated; an invalid one is ignored rather than failing the whole batch.
 
-import { type SensorDefinitions, sensorDefinitionsSchema } from 'fleet-telematics-ingest';
+import { type SensorDefinitions, sensorDefinitionsSchema } from 'fleet-telematics-engine';
 import type { DeviceRow } from '../repos/devices.js';
 
 export function definitionsOf(device: DeviceRow): SensorDefinitions | undefined {

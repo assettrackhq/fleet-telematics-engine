@@ -1,8 +1,7 @@
 // ABOUTME: Device registration: PUT replaces the device's whole document.
 
 import type { FastifyInstance } from 'fastify';
-import { LAYER_SCHEMAS } from 'fleet-telematics-analytics';
-import { sensorDefinitionsSchema } from 'fleet-telematics-ingest';
+import { LAYER_SCHEMAS, sensorDefinitionsSchema } from 'fleet-telematics-engine';
 import { z } from 'zod';
 import { notFound } from '../errors.js';
 import { toDevice } from '../repos/devices.js';

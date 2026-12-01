@@ -7,7 +7,7 @@ geofence entries and exits, and driver behaviour scores, through a REST API, web
 event stream.
 
 It is headless: there is no map and no dashboard, only the engine behind them. Use it as the
-backend of your own fleet management software, or embed its packages in an existing platform.
+backend of your own fleet management software, or embed its library in an existing platform.
 
 - **Self-hosted GPS tracking server.** One Docker image plus Postgres, with ClickHouse optional
   for high-volume telemetry. Multi-tenant from the start.
@@ -31,7 +31,7 @@ Partly, and it pays to know which part.
 - [flespi](https://flespi.com) is a hosted telematics backend. This engine covers the analytics
   layer you would otherwise build on top of flespi, and you run it yourself.
 - If you want a complete open source fleet management platform with a UI, see
-  [Routly](https://github.com/assettrackhq/routly). It runs on these packages.
+  [Routly](https://github.com/assettrackhq/routly). It runs on this library.
 
 ## How it fits
 
@@ -53,7 +53,7 @@ There are two ways to use it:
 
 1. **As a service.** Run `apps/server` and talk to it over HTTP. Your application keeps users,
    vehicles, drivers and the UI, and the engine knows only tenants and device idents.
-2. **Embedded.** Depend on the packages and implement their ports (profiles, geofences, state,
+2. **Embedded.** Depend on the `fleet-telematics-engine` library and implement its ports (profiles, geofences, state,
    interval sink) with your own database. Routly works this way.
 
 ## Quick start
@@ -144,13 +144,11 @@ The full HTTP API is in [docs/api.md](docs/api.md).
 
 | Package | Licence | What it does |
 |---|---|---|
-| [`fleet-telematics-analytics`](packages/fleet-telematics-analytics) | Apache-2.0 | Trip detection, idle, speeding, harsh driving, fuel, geofences, scoring. No I/O; everything goes through ports. |
-| [`fleet-telematics-ingest`](packages/fleet-telematics-ingest) | Apache-2.0 | flespi, Traccar and generic adapters, normalisation, sensor mapping and calibration |
-| [`fleet-telematics-store`](packages/fleet-telematics-store) | Apache-2.0 | Telemetry storage on Postgres or ClickHouse |
+| [`fleet-telematics-engine`](packages/fleet-telematics-engine) | Apache-2.0 | The library: ingest adapters (flespi, Traccar, generic), sensor mapping and calibration, trip detection, idle, speeding, harsh driving, fuel, geofences, scoring, and telemetry storage on Postgres or ClickHouse. No I/O of its own; everything goes through ports. |
 | [`fleet-telematics-sdk`](packages/fleet-telematics-sdk) | Apache-2.0 | Typed HTTP client, webhook signature check, SSE reader |
-| [`apps/server`](apps/server) | AGPL-3.0 | The standalone service |
+| [`apps/server`](apps/server) | AGPL-3.0 | The standalone service, shipped as a Docker image |
 
-The packages are Apache-2.0, so they can go into closed products. The server is AGPL-3.0: if
+The library and the SDK are Apache-2.0, so they can go into closed products. The server is AGPL-3.0: if
 you modify it and offer it over a network, publish your changes. Calling an unmodified server
 from proprietary code is fine.
 
@@ -181,5 +179,5 @@ not public issues.
 
 ## Licence
 
-The packages in `packages/` are under [Apache-2.0](packages/fleet-telematics-analytics/LICENSE).
+The library and the SDK in `packages/` are under [Apache-2.0](packages/fleet-telematics-engine/LICENSE).
 The server in `apps/server` and the repository as a whole are under [AGPL-3.0](LICENSE).

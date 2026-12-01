@@ -1,6 +1,6 @@
 // ABOUTME: The Postgres connection, and the one-method adapter the telemetry store runs on.
 
-import type { SqlClient } from 'fleet-telematics-store';
+import type { SqlClient } from 'fleet-telematics-engine';
 import postgres from 'postgres';
 
 export type Db = postgres.Sql;

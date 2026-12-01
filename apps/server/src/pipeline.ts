@@ -1,5 +1,6 @@
 // ABOUTME: One batch of positions in, everything downstream out: stored telemetry, events, intervals, webhooks, live messages.
 
+import type { NormalizedMessage, TelemetryStore } from 'fleet-telematics-engine';
 import {
   type AlertsProfile,
   type EventConfigEntry,
@@ -10,9 +11,8 @@ import {
   type MessageContext,
   prefetchConfigsForVehicles,
   processMessagesBatch,
-} from 'fleet-telematics-analytics';
+} from 'fleet-telematics-engine';
 import type { IngestResult } from 'fleet-telematics-sdk';
-import type { NormalizedMessage, TelemetryStore } from 'fleet-telematics-store';
 import type { TenantBus } from './bus.js';
 import { engineContext } from './context/engineContext.js';
 import { definitionsOf } from './context/sensors.js';

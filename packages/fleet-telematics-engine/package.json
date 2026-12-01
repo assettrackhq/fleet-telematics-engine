@@ -1,0 +1,87 @@
+{
+  "name": "fleet-telematics-engine",
+  "version": "0.4.0",
+  "description": "Open source telematics engine: GPS positions in; trips, idle, speeding, harsh driving, fuel refuels and theft, geofence visits and driver scores out. Postgres or ClickHouse storage.",
+  "keywords": [
+    "telematics",
+    "fleet",
+    "fleet-management",
+    "gps",
+    "gps-tracking",
+    "vehicle-tracking",
+    "trip-detection",
+    "idle-time",
+    "speeding",
+    "harsh-braking",
+    "driving-behavior",
+    "driver-score",
+    "eco-driving",
+    "geofence",
+    "fuel-theft",
+    "fuel-calibration",
+    "flespi",
+    "traccar",
+    "teltonika",
+    "clickhouse",
+    "postgresql"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/assettrackhq/fleet-telematics-engine.git",
+    "directory": "packages/fleet-telematics-engine"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./clickhouse": {
+      "development": "./src/store/clickhouse/index.ts",
+      "types": "./dist/store/clickhouse/index.d.ts",
+      "import": "./dist/store/clickhouse/index.js"
+    },
+    "./postgres": {
+      "development": "./src/store/postgres/index.ts",
+      "types": "./dist/store/postgres/index.d.ts",
+      "import": "./dist/store/postgres/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "schema",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts src/store/clickhouse/index.ts src/store/postgres/index.ts --format esm --dts",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@clickhouse/client": "^1.23.1"
+  },
+  "peerDependenciesMeta": {
+    "@clickhouse/client": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@clickhouse/client": "^1.23.1",
+    "@types/node": "^22",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

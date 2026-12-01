@@ -1,7 +1,6 @@
 // ABOUTME: The extra ports for the timers: which devices exist, their latest telemetry, and a way to undo a replay.
 
-import type { JobContext } from 'fleet-telematics-analytics';
-import type { TelemetryStore } from 'fleet-telematics-store';
+import type { JobContext, TelemetryStore } from 'fleet-telematics-engine';
 import { storeIdent } from '../identity.js';
 import { type ContextOptions, engineContext } from './engineContext.js';
 

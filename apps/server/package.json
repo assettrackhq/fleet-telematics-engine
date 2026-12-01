@@ -1,5 +1,5 @@
 {
-  "name": "fleet-telematics-engine",
+  "name": "fleet-telematics-server",
   "version": "0.1.0",
   "private": true,
   "description": "Standalone fleet telematics engine: GPS positions in over HTTP; trips, idle, speeding, harsh driving, fuel events, geofence visits and scores out.",
@@ -21,9 +21,7 @@
   "dependencies": {
     "@clickhouse/client": "^1.23.1",
     "fastify": "^5.8.0",
-    "fleet-telematics-analytics": "workspace:*",
-    "fleet-telematics-ingest": "workspace:*",
-    "fleet-telematics-store": "workspace:*",
+    "fleet-telematics-engine": "workspace:*",
     "postgres": "^3.4.9",
     "zod": "^4.6.7"
   },

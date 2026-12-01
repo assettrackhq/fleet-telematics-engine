@@ -7,7 +7,7 @@ import {
   getProvider,
   registerProvider,
   TraccarProvider,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 import type { IngestResult } from 'fleet-telematics-sdk';
 import { z } from 'zod';
 import { tenantGuard } from '../auth.js';

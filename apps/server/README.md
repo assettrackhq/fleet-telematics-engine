@@ -1,12 +1,10 @@
-# fleet-telematics-engine
+# fleet-telematics-engine server
 
 Self-hosted HTTP service that turns raw GPS tracker data into trips, idle periods, speeding, harsh driving,
 fuel events and geofence visits. Multi-tenant, backed by PostgreSQL, with an optional ClickHouse store for
 high-volume telemetry.
 
-It wraps the [`fleet-telematics-ingest`](../../packages/fleet-telematics-ingest),
-[`-store`](../../packages/fleet-telematics-store) and
-[`-analytics`](../../packages/fleet-telematics-analytics) packages behind the API described in
+It wraps the [`fleet-telematics-engine`](../../packages/fleet-telematics-engine) library behind the API described in
 [`docs/api.md`](../../docs/api.md). Use [`fleet-telematics-sdk`](../../packages/fleet-telematics-sdk) as the client.
 
 ## Quick start
@@ -46,28 +44,28 @@ Node 26 and PostgreSQL 15+.
 
 ```sh
 pnpm install && pnpm build
-DATABASE_URL=postgres://localhost/fleet ENGINE_ADMIN_TOKEN=<16+ chars> pnpm --filter fleet-telematics-engine start
+DATABASE_URL=postgres://localhost/fleet ENGINE_ADMIN_TOKEN=<16+ chars> pnpm --filter fleet-telematics-server start
 ```
 
 Registry migrations run on boot.
 
 ## Configuration
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `DATABASE_URL` | required | PostgreSQL registry (tenants, devices, events, intervals, webhooks) |
-| `ENGINE_ADMIN_TOKEN` | required, 16+ chars | Bearer token for tenant management |
-| `PORT` / `HOST` | `8080` / `0.0.0.0` | Listen address |
-| `LOG_LEVEL` | `info` | `fatal` to `trace`, or `silent` |
-| `TELEMETRY_BACKEND` | `postgres` | `postgres` or `clickhouse` |
-| `CLICKHOUSE_URL` | | Required with the ClickHouse backend |
-| `CLICKHOUSE_DATABASE` | `fleet_telematics` | |
-| `CLICKHOUSE_USERNAME` / `CLICKHOUSE_PASSWORD` | | |
-| `CLICKHOUSE_TTL_DAYS` | `90` | Retention of raw telemetry |
-| `SWEEP_INTERVAL_SECONDS` | `300` | Closes intervals of devices that went quiet |
-| `CONNECTIVITY_INTERVAL_SECONDS` | `60` | Offline detection |
-| `WEBHOOK_POLL_SECONDS` | `2` | Outbox dispatcher poll |
-| `STREAM_KEEPALIVE_SECONDS` | `25` | Keep-alive on idle SSE streams |
+| Variable                                      | Default             | Meaning                                                             |
+| --------------------------------------------- | ------------------- | ------------------------------------------------------------------- |
+| `DATABASE_URL`                                | required            | PostgreSQL registry (tenants, devices, events, intervals, webhooks) |
+| `ENGINE_ADMIN_TOKEN`                          | required, 16+ chars | Bearer token for tenant management                                  |
+| `PORT` / `HOST`                               | `8080` / `0.0.0.0`  | Listen address                                                      |
+| `LOG_LEVEL`                                   | `info`              | `fatal` to `trace`, or `silent`                                     |
+| `TELEMETRY_BACKEND`                           | `postgres`          | `postgres` or `clickhouse`                                          |
+| `CLICKHOUSE_URL`                              |                     | Required with the ClickHouse backend                                |
+| `CLICKHOUSE_DATABASE`                         | `fleet_telematics`  |                                                                     |
+| `CLICKHOUSE_USERNAME` / `CLICKHOUSE_PASSWORD` |                     |                                                                     |
+| `CLICKHOUSE_TTL_DAYS`                         | `90`                | Retention of raw telemetry                                          |
+| `SWEEP_INTERVAL_SECONDS`                      | `300`               | Closes intervals of devices that went quiet                         |
+| `CONNECTIVITY_INTERVAL_SECONDS`               | `60`                | Offline detection                                                   |
+| `WEBHOOK_POLL_SECONDS`                        | `2`                 | Outbox dispatcher poll                                              |
+| `STREAM_KEEPALIVE_SECONDS`                    | `25`                | Keep-alive on idle SSE streams                                      |
 
 ## API overview
 

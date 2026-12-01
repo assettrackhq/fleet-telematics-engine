@@ -1,9 +1,9 @@
 // ABOUTME: Picks the telemetry backend: the same Postgres as the registry, or ClickHouse for volume.
 
 import { createClient } from '@clickhouse/client';
-import type { TelemetryStore } from 'fleet-telematics-store';
-import { createClickhouseTelemetryStore } from 'fleet-telematics-store/clickhouse';
-import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
+import type { TelemetryStore } from 'fleet-telematics-engine';
+import { createClickhouseTelemetryStore } from 'fleet-telematics-engine/clickhouse';
+import { createPostgresTelemetryStore } from 'fleet-telematics-engine/postgres';
 import type { Config } from './config.js';
 import { type Db, sqlClient } from './db.js';
 import { clickhouseStatements, readClickhouseSchema } from './migrate.js';

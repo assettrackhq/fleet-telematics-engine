@@ -1,6 +1,6 @@
 // ABOUTME: Calculator state, one JSON document per device and calculator, with an expiry.
 
-import type { StatesByDevice, StateWrite } from 'fleet-telematics-analytics';
+import type { StatesByDevice, StateWrite } from 'fleet-telematics-engine';
 import { asJson, type Db } from '../db.js';
 
 /** What a state with no TTL of its own lives for: a week without a message forgets the device. */

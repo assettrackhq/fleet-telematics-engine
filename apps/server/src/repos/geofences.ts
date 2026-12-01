@@ -1,6 +1,6 @@
 // ABOUTME: Geofences: circles and polygons a tenant's devices are checked against.
 
-import type { EngineGeofenceShape } from 'fleet-telematics-analytics';
+import type { EngineGeofenceShape } from 'fleet-telematics-engine';
 import type { Geofence, GeofenceInput } from 'fleet-telematics-sdk';
 import { asJson, type Db } from '../db.js';
 

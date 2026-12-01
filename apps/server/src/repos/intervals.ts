@@ -1,6 +1,6 @@
 // ABOUTME: Closed intervals (trips, idle, speeding...), written idempotently and read newest first.
 
-import type { IntervalRecord } from 'fleet-telematics-analytics';
+import type { IntervalRecord } from 'fleet-telematics-engine';
 import type { Interval, Json } from 'fleet-telematics-sdk';
 import { asJson, type Db } from '../db.js';
 import type { Cursor } from '../paging.js';

@@ -5,7 +5,7 @@ WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile \
  && pnpm build \
- && pnpm --filter fleet-telematics-engine deploy --prod /out
+ && pnpm --filter fleet-telematics-server deploy --prod /out
 
 FROM node:26-slim
 ENV NODE_ENV=production

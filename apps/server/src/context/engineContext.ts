@@ -1,11 +1,7 @@
 // ABOUTME: The engine's ports, answered from the registry; this is the only place device rows become engine terms.
 
-import {
-  type EngineContext,
-  type IntervalRecord,
-  resolveProfile,
-} from 'fleet-telematics-analytics';
-import type { SensorDefinitions } from 'fleet-telematics-ingest';
+import type { SensorDefinitions } from 'fleet-telematics-engine';
+import { type EngineContext, type IntervalRecord, resolveProfile } from 'fleet-telematics-engine';
 import type { Interval } from 'fleet-telematics-sdk';
 import type { Repos } from '../repos/index.js';
 import { definitionsOf } from './sensors.js';

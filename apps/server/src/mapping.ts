@@ -1,7 +1,16 @@
 // ABOUTME: Wire shapes to engine shapes and back: Position to NormalizedMessage, stored rows to the read API.
 
-import type { Event, IntervalRecord } from 'fleet-telematics-analytics';
-import { type SensorDefinitions, sensorReader } from 'fleet-telematics-ingest';
+import type { Event, IntervalRecord } from 'fleet-telematics-engine';
+import {
+  type NormalizedMessage,
+  type SensorDefinitions,
+  type TrackPoint as StoredTrackPoint,
+  sensorReader,
+  type TelemetryMessage,
+  type TelemetryRow,
+  type TelemetryStats,
+  toIsoUtc,
+} from 'fleet-telematics-engine';
 import type {
   DeviceMessage,
   DevicePosition,
@@ -9,14 +18,6 @@ import type {
   Position,
   TrackPoint,
 } from 'fleet-telematics-sdk';
-import {
-  type NormalizedMessage,
-  type TrackPoint as StoredTrackPoint,
-  type TelemetryMessage,
-  type TelemetryRow,
-  type TelemetryStats,
-  toIsoUtc,
-} from 'fleet-telematics-store';
 import type { NewEvent } from './repos/events.js';
 
 type TypedField = 'fuelLevel' | 'batteryVoltage' | 'externalVoltage' | 'mileage';

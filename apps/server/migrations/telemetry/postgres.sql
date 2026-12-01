@@ -1,4 +1,4 @@
--- PostgreSQL schema for fleet-telematics-store: the state after every migration.
+-- PostgreSQL schema for the fleet-telematics-engine telemetry store: the state after every migration.
 --
 -- Unquoted and unqualified, so it lands in the connection's search_path. Run it
 -- once; it is not idempotent.
