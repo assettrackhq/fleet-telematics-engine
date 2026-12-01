@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
 import type { NormalizedMessage } from 'fleet-telematics-ingest';
-import type { Event } from '../../types/index.js';
+import { describe, expect, it } from 'vitest';
 import { DEFAULT_TRIP_PROFILE, type TripProfile } from '../../analysis-config/tripProfile.js';
+import type { Event } from '../../types/index.js';
 import { TripCalculator } from '../TripCalculator.js';
 import { makeMessage } from './helpers.js';
 import { runTrips } from './tripSeries.js';
@@ -92,5 +92,16 @@ describe('trip detection settings', () => {
     expect(ends(on)[0].data?.privateUse).toBe(true);
     expect(ends(off)[0].data?.privateUse).toBe(false);
     expect(ends(none)[0].data).not.toHaveProperty('privateUse');
+  });
+
+  it('never writes the private-use reading into the state Redis keeps', () => {
+    const calculator = new TripCalculator();
+    const state = { ...calculator.getInitialState(), tripPrivateUse: true };
+    const result = calculator.process(
+      makeMessage({ ignition: true, speed: 0 }),
+      'vehicle-1',
+      state
+    );
+    expect(result.newState).not.toHaveProperty('tripPrivateUse');
   });
 });

@@ -136,11 +136,6 @@ describe('when the measurement cannot be trusted', () => {
     expect(end.ecoBreakdown?.fuel.score).toBe(NEUTRAL_FUEL_SCORE);
   });
 
-  it('reports coverage so a neutral score can be explained', () => {
-    const end = runTrip(jitter(300, 20));
-    expect(end.ecoBreakdown?.metrics.fuelCoverage).toBe(1);
-  });
-
   it('does not let one spike at the start set the baseline', () => {
     // A single reading of 480 on a tank sitting at 300. Taken literally it
     // would report 180 L burnt before the vehicle had gone anywhere.

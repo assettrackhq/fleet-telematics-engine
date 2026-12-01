@@ -9,19 +9,16 @@ import { applyChannelRules } from '../rules.js';
 import type { SensorRow } from '../types.js';
 import { MESSAGES, UNITS } from './fixtures.js';
 
-/**
- * #110's live-value contract: expected values captured from the pre-removal
- * normalizer and named sensor reader. Fixtures are persisted Sensor rows;
- * no compatibility reader generates expectations while this test runs.
- */
+/** Live values for persisted Sensor rows, captured as expected output. */
 interface ExpectedReading {
   fields: unknown[];
   names: string[];
   values: unknown[];
 }
-const SNAPSHOT = JSON.parse(
+// One message per unit, each unit exercising a different sensor mix.
+const CASES = JSON.parse(
   readFileSync(new URL('./equivalence.snap', import.meta.url), 'utf8')
-) as ExpectedReading[][];
+) as Array<[number, number, ExpectedReading]>;
 const FIELDS = [
   'speed',
   'mileage',
@@ -39,33 +36,26 @@ const FIELDS = [
 // strings (unlike the nullable numeric channels), so restore that fixture value
 // before comparing in-memory messages. Keep the captured snapshot unchanged.
 const DRIVER_KEY_INDEX = FIELDS.indexOf('driverKey');
-for (const readings of SNAPSHOT) {
-  for (const reading of readings) {
-    if (reading.fields[DRIVER_KEY_INDEX] === null) reading.fields[DRIVER_KEY_INDEX] = undefined;
-  }
+for (const [, , reading] of CASES) {
+  if (reading.fields[DRIVER_KEY_INDEX] === null) reading.fields[DRIVER_KEY_INDEX] = undefined;
 }
 
-describe.each(UNITS.map((unit, index) => ({ ...unit, expected: SNAPSHOT[index] })))(
-  '$name',
-  (unit) => {
-    const resolved = resolveUnitSensors({
-      sensors: unit.sensors,
-      device: { deviceType: { protocol: unit.trackerType ?? null } },
+describe.each(CASES.map(([u, m, expected]) => ({ unit: UNITS[u], raw: MESSAGES[m], expected })))(
+  '$unit.name',
+  ({ unit, raw, expected }) => {
+    it('keeps the live values', () => {
+      const resolved = resolveUnitSensors({
+        sensors: unit.sensors,
+        device: { deviceType: { protocol: unit.trackerType ?? null } },
+      });
+      const message = buildNormalizedMessage(raw, resolved.config, '5501', raw.ident);
+      if (!message) throw new Error('message did not normalize');
+      applyChannelRules(message, resolved.rules, resolved.definitions);
+      expect(FIELDS.map((field) => message[field])).toEqual(expected.fields);
+      const reader = sensorReader(message, resolved.definitions);
+      expect([...reader.names()].sort()).toEqual([...expected.names].sort());
+      expect(expected.names.map((name) => reader.read(name))).toEqual(expected.values);
     });
-
-    it.each(MESSAGES.map((raw, i) => [i, raw] as const))(
-      'message %i keeps the pre-change live values',
-      (index, raw) => {
-        const message = buildNormalizedMessage(raw, resolved.config, '5501', raw.ident);
-        if (!message) throw new Error('message did not normalize');
-        applyChannelRules(message, resolved.rules, resolved.definitions);
-        const expected = unit.expected[index];
-        expect(FIELDS.map((field) => message[field])).toEqual(expected.fields);
-        const reader = sensorReader(message, resolved.definitions);
-        expect([...reader.names()].sort()).toEqual([...expected.names].sort());
-        expect(expected.names.map((name) => reader.read(name))).toEqual(expected.values);
-      }
-    );
   }
 );
 

@@ -1,6 +1,6 @@
 import type { NormalizedMessage } from 'fleet-telematics-ingest';
-import type { Event } from '../../types/index.js';
 import { DEFAULT_FUEL_PROFILE, type FuelProfile } from '../../analysis-config/fuelProfile.js';
+import type { Event } from '../../types/index.js';
 import type { BaseCalculator } from '../BaseCalculator.js';
 import { FUEL_CONFIG_KEY } from '../FuelCalculator.js';
 import { makeMessage } from './helpers.js';
@@ -84,60 +84,4 @@ export function runFuel(
     state = result.newState;
   }
   return events;
-}
-
-/** What two runs are compared on: everything but the generated id. */
-export const comparable = (events: Event[]) =>
-  events.map((e) => ({
-    type: e.type,
-    timestamp: e.timestamp.toISOString(),
-    data: e.data,
-    lat: e.lat,
-    lon: e.lon,
-  }));
-
-/**
- * A long, mixed day of telemetry from a seeded generator: driving with a
- * noisy float, parking, refuelling, siphoning, sloshing swings, silent gaps
- * and missing readings — every branch the detectors have.
- */
-export function mixedSeries(seed: number, phases: number): Reading[] {
-  let x = seed;
-  const rand = () => {
-    x = (x * 1664525 + 1013904223) % 4294967296;
-    return x / 4294967296;
-  };
-  const between = (a: number, b: number) => a + rand() * (b - a);
-  const readings: Reading[] = [];
-  let t = 0;
-  let level = 300;
-  const push = (speed: number, ignition: boolean, dt = 10, noise = 1.5) => {
-    t += dt;
-    const fuel = rand() < 0.02 ? null : level + between(-noise, noise);
-    readings.push({ at: t, fuel, speed, ignition });
-  };
-
-  for (let p = 0; p < phases; p++) {
-    const kind = Math.floor(rand() * 7);
-    const n = 3 + Math.floor(rand() * 40);
-    for (let i = 0; i < n; i++) {
-      if (kind === 0) {
-        level = Math.max(20, level - between(0, 0.15));
-        push(between(30, 90), true);
-      } else if (kind === 1) push(0, rand() < 0.5, rand() < 0.1 ? between(200, 900) : 10);
-      else if (kind === 2 && i < 8) {
-        level = Math.min(600, level + between(3, 15));
-        push(0, rand() < 0.5, 10, 0.5);
-      } else if (kind === 3 && i < 10) {
-        level = Math.max(20, level - between(1, 3));
-        push(rand() < 0.8 ? 0 : between(3, 12), rand() < 0.3);
-      } else if (kind === 4 && i < 2) {
-        push(between(0, 40), true, between(2, 60), 45);
-      } else if (kind === 5 && i === 0) {
-        level = Math.max(20, level - between(5, 40));
-        push(0, false, between(20, 700));
-      } else push(rand() < 0.5 ? 0 : between(0, 80), rand() < 0.7);
-    }
-  }
-  return readings;
 }

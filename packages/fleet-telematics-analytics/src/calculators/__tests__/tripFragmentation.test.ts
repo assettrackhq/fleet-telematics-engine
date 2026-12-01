@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import type { NormalizedMessage } from 'fleet-telematics-ingest';
+import { describe, expect, it } from 'vitest';
 import { TripCalculator } from '../trip/index.js';
 
 /**

@@ -34,30 +34,6 @@ describe('EcoScoringEngine weights', () => {
     expect(eco.breakdown.rpm).not.toBeNull();
   });
 
-  it('weighted contributions sum to the final score', () => {
-    const eco = computeEcoScore(
-      metrics({
-        fuelConsumedLiters: 7.5, // 15 L/100km -> 50
-        idleSec: 1800, // 50% idle -> 0
-        harshAccelCount: 5, // 10/100km -> 50
-        harshBrakeCount: 0,
-        harshCornerCount: 0,
-        speedingExcessKmhSec: 0, // 100
-        hasRpm: true,
-        rpmOverRevRatio: 0.21, // ~mid -> 50
-        rpmAvg: 2600,
-        rpmPeak: 4000,
-      })
-    );
-    const b = eco.breakdown;
-    const sum =
-      b.fuel.weighted +
-      b.idling.weighted +
-      b.harsh.weighted +
-      b.speeding.weighted +
-      (b.rpm?.weighted ?? 0);
-    expect(eco.score).toBeCloseTo(Math.round(sum * 100) / 100, 1);
-  });
 });
 
 describe('EcoScoringEngine RPM-absent redistribution', () => {

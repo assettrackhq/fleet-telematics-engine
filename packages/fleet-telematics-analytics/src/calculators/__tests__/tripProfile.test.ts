@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TripState } from '../../types/index.js';
 import { DEFAULT_TRIP_PROFILE } from '../../analysis-config/defaults.js';
+import type { TripState } from '../../types/index.js';
 import { TripCalculator } from '../TripCalculator.js';
 import { makeMessage } from './helpers.js';
 
