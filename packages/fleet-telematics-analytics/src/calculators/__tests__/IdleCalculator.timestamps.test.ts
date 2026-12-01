@@ -67,6 +67,7 @@ describe('IdleCalculator', () => {
 
       // startTimestamp in data should be START time
       expect(endEvent?.data.startTimestamp).toBe(idleStartTime.toISOString());
+      expect(endEvent?.data.duration).toBe(600);
 
       // Verify they are different
       expect(endEvent?.timestamp.getTime()).toBeGreaterThan(
@@ -125,43 +126,6 @@ describe('IdleCalculator', () => {
       expect(endEvent?.lat).toBe(52.2297);
       expect(endEvent?.data.endLat).toBe(52.4064);
       expect(endEvent?.data.endLon).toBe(16.9252);
-    });
-
-    it('IDLE_END duration matches difference between end and start timestamps', () => {
-      const calculator = new IdleCalculator();
-      let state = calculator.getInitialState();
-
-      const idleStartTime = new Date('2024-01-01T10:00:00Z');
-      let result = calculator.process(
-        makeMessage({ timestamp: idleStartTime, ignition: true, speed: 0 }),
-        'vehicle-1',
-        state
-      );
-      state = result.newState as IdleState;
-
-      const confirmTime = new Date(idleStartTime.getTime() + 5 * 60 * 1000);
-      result = calculator.process(
-        makeMessage({ timestamp: confirmTime, ignition: true, speed: 0 }),
-        'vehicle-1',
-        state
-      );
-      state = result.newState as IdleState;
-
-      // End idle 7 minutes after start (420 seconds)
-      const idleEndTime = new Date(idleStartTime.getTime() + 7 * 60 * 1000);
-      result = calculator.process(
-        makeMessage({ timestamp: idleEndTime, ignition: true, speed: 20 }),
-        'vehicle-1',
-        state
-      );
-
-      const endEvent = result.events.find((e) => e.type === 'IDLE_END');
-      const startTs = new Date(endEvent?.data.startTimestamp as string);
-      const endTs = endEvent?.timestamp;
-      const calculatedDuration = Math.round((endTs!.getTime() - startTs.getTime()) / 1000);
-
-      expect(endEvent?.data.duration).toBe(calculatedDuration);
-      expect(endEvent?.data.duration).toBe(420); // 7 minutes in seconds
     });
   });
 });

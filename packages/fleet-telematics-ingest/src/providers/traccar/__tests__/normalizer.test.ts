@@ -6,19 +6,14 @@ import { envelope } from './fixtures.js';
 describe('normalizeTraccarMessage', () => {
   const config = DEFAULT_TRACCAR_CONFIG;
 
-  it('converts speed from knots to km/h', () => {
-    const result = normalizeTraccarMessage(envelope(), config);
-    expect(result?.speed).toBeCloseTo(24.3 * 1.852, 6);
+  it('converts speed from knots to km/h unless the gateway already reports km/h', () => {
+    expect(normalizeTraccarMessage(envelope(), config)?.speed).toBeCloseTo(24.3 * 1.852, 6);
+    expect(normalizeTraccarMessage(envelope(), { ...config, speedUnit: 'kmh' })?.speed).toBe(24.3);
   });
 
   it('converts the odometer from metres to kilometres', () => {
     const result = normalizeTraccarMessage(envelope(), config);
     expect(result?.mileage).toBeCloseTo(148_320.567, 6);
-  });
-
-  it('leaves speed untouched when the gateway already reports km/h', () => {
-    const result = normalizeTraccarMessage(envelope(), { ...config, speedUnit: 'kmh' });
-    expect(result?.speed).toBe(24.3);
   });
 
   it('reads the odometer from the configured attribute', () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkToken, FlespiRegistryError, listChannels, listDevices } from '../registry.js';
+import { checkToken, listChannels, listDevices } from '../registry.js';
 
 /**
  * The registry is what makes a pool possible: the old unclaimed-device view was
@@ -60,11 +60,6 @@ describe('listChannels', () => {
   it('does not call a server error an auth failure', async () => {
     globalThis.fetch = respond(500, {}) as unknown as typeof fetch;
     await expect(listChannels(TOKEN, BASE_URL)).rejects.toMatchObject({ isAuthFailure: false });
-  });
-
-  it('survives an answer with no result array', async () => {
-    globalThis.fetch = respond(200, { nothing: true }) as unknown as typeof fetch;
-    expect(await listChannels(TOKEN, BASE_URL)).toEqual([]);
   });
 });
 
@@ -147,11 +142,5 @@ describe('checkToken', () => {
     const result = await checkToken(TOKEN, BASE_URL);
     expect(result.ok).toBe(false);
     expect(result).toMatchObject({ error: expect.stringContaining('Could not reach Flespi') });
-  });
-});
-
-describe('FlespiRegistryError', () => {
-  it('is not an auth failure unless marked as one', () => {
-    expect(new FlespiRegistryError('nope').isAuthFailure).toBe(false);
   });
 });

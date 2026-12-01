@@ -92,28 +92,15 @@ describe('fuel drain plausibility', () => {
     const drains = events.filter((e) => e.type === 'FUEL_DRAIN');
     expect(drains).toHaveLength(1);
     expect(drains[0].data.drainAmount as number).toBeGreaterThan(5);
+    // Rate is measured over the span the smoothed change covers, not the gap to the last message.
+    expect(drains[0].data.drainRateLps as number).toBeGreaterThan(0);
+    expect(drains[0].data.drainRateLps as number).toBeLessThanOrEqual(1.0);
+    expect(drains[0].data.speed).toBe(0);
   });
 
   it('counts an idling engine as standing, because theft happens there too', () => {
     const events = run([...steady(300, 0, 4, 30), reading(0, 285, 0), reading(90, 285, 0)]);
     expect(events.filter((e) => e.type === 'FUEL_DRAIN')).toHaveLength(1);
-  });
-
-  it('records the rate and the speed it judged on', () => {
-    // Whoever reviews the alert should be able to see why it was raised
-    // without rebuilding the arithmetic.
-    const events = run([
-      ...steady(300, 0, 4, 30),
-      reading(0, 280, 0),
-      reading(30, 280, 0),
-      reading(60, 280, 0),
-    ]);
-    const drain = events.find((e) => e.type === 'FUEL_DRAIN')!;
-    // Rate is measured over the span the smoothed change actually covers, not
-    // the gap to the last message — that confusion is what this fix removed.
-    expect(drain.data.drainRateLps as number).toBeGreaterThan(0);
-    expect(drain.data.drainRateLps as number).toBeLessThanOrEqual(1.0);
-    expect(drain.data.speed).toBe(0);
   });
 
   it('leaves refuelling alone', () => {

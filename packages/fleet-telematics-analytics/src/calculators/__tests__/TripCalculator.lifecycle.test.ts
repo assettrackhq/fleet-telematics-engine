@@ -111,6 +111,7 @@ describe('TripCalculator', () => {
     // Dated when the vehicle stopped, not when we became sure of it, so the
     // minute spent confirming is not billed to the trip.
     expect(endEvent?.timestamp).toEqual(stoppedAt);
+    expect(endEvent?.data.startTimestamp).toBe(startTime.toISOString());
     expect(endEvent?.data.duration).toBe(90);
     expect((result.newState as TripState).inTrip).toBe(false);
   });

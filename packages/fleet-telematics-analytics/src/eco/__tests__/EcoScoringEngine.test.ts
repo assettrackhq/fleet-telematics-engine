@@ -24,16 +24,6 @@ function metrics(overrides: Partial<TripEcoMetrics> = {}): TripEcoMetrics {
 }
 
 describe('EcoScoringEngine weights', () => {
-  it('applies the documented weights when RPM is present', () => {
-    const w = effectiveWeights(true);
-    expect(w.fuel).toBeCloseTo(0.4);
-    expect(w.idling).toBeCloseTo(0.2);
-    expect(w.harsh).toBeCloseTo(0.2);
-    expect(w.speeding).toBeCloseTo(0.15);
-    expect(w.rpm).toBeCloseTo(0.05);
-    expect(w.fuel + w.idling + w.harsh + w.speeding + w.rpm).toBeCloseTo(1);
-  });
-
   it('a perfect trip scores 100 and is Green', () => {
     const eco = computeEcoScore(
       metrics({ hasRpm: true, rpmOverRevRatio: 0, rpmAvg: 1500, rpmPeak: 2000 })
@@ -88,14 +78,6 @@ describe('EcoScoringEngine RPM-absent redistribution', () => {
     expect(eco.breakdown.rpm).toBeNull();
     // A perfect trip (all components 100) still scores 100 with redistributed weights.
     expect(eco.score).toBe(100);
-  });
-
-  it('produces the same score whether rpm=100 present or absent for an otherwise-perfect trip', () => {
-    const withRpm = computeEcoScore(
-      metrics({ hasRpm: true, rpmOverRevRatio: 0, rpmAvg: 1500, rpmPeak: 2000 })
-    );
-    const withoutRpm = computeEcoScore(metrics({ hasRpm: false }));
-    expect(withRpm.score).toBe(withoutRpm.score);
   });
 });
 

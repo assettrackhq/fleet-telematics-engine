@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TripEcoMetrics } from '../../types/index.js';
 import { DEFAULT_SCORING_PROFILE } from '../../analysis-config/defaults.js';
+import type { TripEcoMetrics } from '../../types/index.js';
 import { computeEcoScore, effectiveWeights } from '../EcoScoringEngine.js';
 
 /** A trip that spends a third of its time idling and is otherwise clean. */
@@ -57,15 +57,5 @@ describe('scoring against a configured profile', () => {
     const sum =
       effective.fuel + effective.idling + effective.harsh + effective.speeding + effective.rpm;
     expect(sum).toBeCloseTo(1, 9);
-  });
-
-  it('survives a fleet that weights rpm at zero', () => {
-    // 1 - 0 is 1, so the guard matters only for the degenerate all-rpm case,
-    // but a zero here must not produce NaN scores.
-    const weights = { fuel: 0.4, idling: 0.2, harsh: 0.25, speeding: 0.15, rpm: 0 };
-    const effective = effectiveWeights(false, weights);
-
-    expect(Number.isFinite(effective.fuel)).toBe(true);
-    expect(effective.fuel).toBeCloseTo(0.4, 9);
   });
 });

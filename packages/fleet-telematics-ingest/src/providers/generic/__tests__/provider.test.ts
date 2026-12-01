@@ -24,13 +24,9 @@ describe('GenericHttpProvider.verifyAuth', () => {
     expect(providerWith({ allowUnauthenticatedIngest: true }).verifyAuth(request())).toBeNull();
   });
 
-  it('accepts the configured secret in the x-webhook-secret header', () => {
+  it('accepts only the configured secret in the x-webhook-secret header', () => {
     const provider = providerWith({ webhookSecret: 'right' });
     expect(provider.verifyAuth(request({ 'x-webhook-secret': 'right' }))).toBeNull();
-  });
-
-  it('rejects a missing or wrong secret header with 401', () => {
-    const provider = providerWith({ webhookSecret: 'right' });
     expect(provider.verifyAuth(request())?.code).toBe(401);
     expect(provider.verifyAuth(request({ 'x-webhook-secret': 'wrong' }))?.code).toBe(401);
   });

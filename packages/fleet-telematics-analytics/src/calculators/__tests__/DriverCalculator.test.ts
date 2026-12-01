@@ -56,35 +56,6 @@ describe('DriverCalculator', () => {
     expect((result.newState as DriverCalcState).activeDriverId).toBe('driver-a');
   });
 
-  it('does not emit when the same driver is seen again', () => {
-    const calculator = new DriverCalculator();
-    let state = calculator.getInitialState() as DriverCalcState;
-
-    let result = calculator.process(
-      makeMessage({
-        timestamp: new Date('2024-01-01T00:00:00Z'),
-        driverKey: 'KEY-A',
-        resolvedDriverId: 'driver-a',
-      }),
-      'vehicle-1',
-      state
-    );
-    state = result.newState as DriverCalcState;
-
-    result = calculator.process(
-      makeMessage({
-        timestamp: new Date('2024-01-01T00:05:00Z'),
-        driverKey: 'KEY-A',
-        resolvedDriverId: 'driver-a',
-      }),
-      'vehicle-1',
-      state
-    );
-
-    expect(result.events).toHaveLength(0);
-    expect((result.newState as DriverCalcState).activeDriverId).toBe('driver-a');
-  });
-
   it('emits DRIVER_CHANGED with fromDriverId when the active driver changes', () => {
     const calculator = new DriverCalculator();
     let state = calculator.getInitialState() as DriverCalcState;

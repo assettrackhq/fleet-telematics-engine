@@ -47,25 +47,7 @@ describe('measurement', () => {
     expect(read.read('coolant')).toBe(10);
   });
 
-  it('interpolates between calibration points', () => {
-    const read = sensorReader(
-      message({ fuel_v: 1500 }),
-      define({
-        tank: {
-          type: 'measurement',
-          sources: ['fuel_v'],
-          calibration: [
-            { raw: 1000, value: 0 },
-            { raw: 2000, value: 80 },
-          ],
-        },
-      })
-    );
-
-    expect(read.read('tank')).toBe(40);
-  });
-
-  it('clamps outside the curve rather than extrapolating into a negative tank', () => {
+  it('interpolates between calibration points and clamps outside the curve', () => {
     const definitions = define({
       tank: {
         type: 'measurement',
@@ -76,9 +58,13 @@ describe('measurement', () => {
         ],
       },
     });
+    const tank = (fuelV: number) =>
+      sensorReader(message({ fuel_v: fuelV }), definitions).read('tank');
 
-    expect(sensorReader(message({ fuel_v: 200 }), definitions).read('tank')).toBe(0);
-    expect(sensorReader(message({ fuel_v: 9000 }), definitions).read('tank')).toBe(80);
+    expect(tank(1500)).toBe(40);
+    // Clamped, not extrapolated into a negative tank.
+    expect(tank(200)).toBe(0);
+    expect(tank(9000)).toBe(80);
   });
 });
 

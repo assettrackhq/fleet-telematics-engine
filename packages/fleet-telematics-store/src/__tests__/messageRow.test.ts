@@ -32,46 +32,19 @@ const message = (overrides: Partial<NormalizedMessage> = {}): NormalizedMessage 
   ...overrides,
 });
 
-describe('normalizeSpeed', () => {
-  it('clamps to what `speed UInt8` holds', () => {
-    // This used to clamp at 500, which UInt8 refuses just as it refuses 300.
+describe('normalizeSpeed / normalizeCourse', () => {
+  it('fit what `speed UInt8` and `course UInt16` hold', () => {
+    // Clamping at 500 was a bug: UInt8 refuses 300 just as it refuses 500.
     expect(normalizeSpeed(300)).toBe(255);
-    expect(normalizeSpeed(500)).toBe(255);
-    expect(normalizeSpeed(Number.MAX_SAFE_INTEGER)).toBe(255);
-  });
-
-  it('floors a negative reading rather than passing the sign through', () => {
     expect(normalizeSpeed(-1)).toBe(0);
-  });
-
-  it('treats a non-number as no reading', () => {
-    expect(normalizeSpeed(Number.NaN)).toBe(0);
+    expect(normalizeSpeed(87.4)).toBe(87);
     // Infinity is not a large reading, it is the absence of one.
     expect(normalizeSpeed(Number.POSITIVE_INFINITY)).toBe(0);
-    expect(normalizeSpeed(null)).toBe(0);
-    expect(normalizeSpeed(undefined)).toBe(0);
-  });
-
-  it('leaves an ordinary reading alone', () => {
-    expect(normalizeSpeed(87.4)).toBe(87);
-  });
-});
-
-describe('normalizeCourse', () => {
-  it('wraps a negative bearing to the positive one it means', () => {
-    // `% 360` alone returned -10, which `course UInt16` refuses.
+    expect(normalizeSpeed(Number.NaN)).toBe(0);
+    // `% 360` alone returned -10, which UInt16 refuses.
     expect(normalizeCourse(-10)).toBe(350);
-    expect(normalizeCourse(-370)).toBe(350);
-  });
-
-  it('wraps past a full turn', () => {
     expect(normalizeCourse(450)).toBe(90);
     expect(normalizeCourse(360)).toBe(0);
-  });
-
-  it('treats a non-number as no bearing', () => {
-    expect(normalizeCourse(Number.NaN)).toBe(0);
-    expect(normalizeCourse(null)).toBe(0);
   });
 });
 

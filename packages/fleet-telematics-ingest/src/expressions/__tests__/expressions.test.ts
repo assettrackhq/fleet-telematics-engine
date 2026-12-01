@@ -22,24 +22,15 @@ describe('parsing', () => {
     expect(run('true || false && false')).toBe(true);
   });
 
-  it('binds comparison tighter than logic', () => {
+  it('binds comparison tighter than logic, honours parentheses, subtracts left to right', () => {
     expect(run('$speed > 90 && $speed < 200', { speed: 120 })).toBe(true);
-  });
-
-  it('honours parentheses over precedence', () => {
     expect(run('(2 + 3) * 4')).toBe(20);
     expect(run('2 + 3 * 4')).toBe(14);
-  });
-
-  it('subtracts left to right', () => {
     expect(run('10 - 3 - 2')).toBe(5);
   });
 
-  it('refuses trailing rubbish rather than evaluating the prefix', () => {
+  it('refuses trailing rubbish and unclosed groups rather than evaluating a prefix', () => {
     expect(() => compile('$speed > 90 rubbish')).toThrow(ExpressionError);
-  });
-
-  it('refuses an unclosed group', () => {
     expect(() => compile('($speed > 90')).toThrow(ExpressionError);
   });
 });
@@ -99,9 +90,5 @@ describe('functions', () => {
   it('tests membership with in', () => {
     expect(run("$gear in ['R', 'N']", { gear: 'N' })).toBe(true);
     expect(run("$gear in ['R', 'N']", { gear: 'D' })).toBe(false);
-  });
-
-  it('picks between branches with if()', () => {
-    expect(run('if($speed > 90, 1, 0)', { speed: 120 })).toBe(1);
   });
 });

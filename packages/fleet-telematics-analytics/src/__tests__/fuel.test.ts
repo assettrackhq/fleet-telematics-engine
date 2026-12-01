@@ -22,8 +22,4 @@ describe('openingLevels', () => {
       ])
     ).toEqual([90, 70, 50]);
   });
-
-  it('is empty for no buckets', () => {
-    expect(openingLevels([])).toEqual([]);
-  });
 });

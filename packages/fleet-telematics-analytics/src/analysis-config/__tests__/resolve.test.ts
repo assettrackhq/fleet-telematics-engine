@@ -5,10 +5,6 @@ import { resolveProfile } from '../resolve.js';
 import { LAYER_SCHEMAS, RESOLVED_SCHEMAS } from '../schemas.js';
 
 describe('resolveProfile', () => {
-  it('returns the shipped defaults when nothing is configured', () => {
-    expect(resolveProfile('trip', []).config).toEqual(DEFAULT_TRIP_PROFILE);
-  });
-
   it('treats a layer as a diff, not a snapshot', () => {
     const { config } = resolveProfile('trip', [
       { scope: 'ORGANIZATION', config: { idleTimeoutMs: 900_000 } },

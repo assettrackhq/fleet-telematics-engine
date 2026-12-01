@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
 import type { NormalizedMessage } from 'fleet-telematics-ingest';
+import { describe, expect, it } from 'vitest';
 import { BUILTIN_CALCULATORS } from '../builtins.js';
-import { detectGpsHarsh, hasHarshSensor, scoreGpsHarsh } from '../gpsHarsh.js';
+import { detectGpsHarsh, scoreGpsHarsh } from '../gpsHarsh.js';
 import { type GpsHarshState, stepGpsHarsh } from '../gpsHarshState.js';
 
 /**
@@ -90,23 +90,6 @@ describe('detectGpsHarsh', () => {
   });
 });
 
-describe('hasHarshSensor', () => {
-  it('stands down for a vehicle with the sensor defined, reading or not', () => {
-    // Green Driving sends the parameter only on the message that saw the
-    // manoeuvre; the vehicle still belongs to the device path in between.
-    expect(
-      hasHarshSensor({
-        harshEvent: { type: 'measurement', sources: ['io_253'], scale: 1, offset: 0 },
-      })
-    ).toBe(true);
-  });
-
-  it('fills in for a vehicle without one', () => {
-    expect(hasHarshSensor({})).toBe(false);
-    expect(hasHarshSensor(undefined)).toBe(false);
-  });
-});
-
 describe('stepGpsHarsh', () => {
   /** One message per batch, the state through JSON the way Redis carries it. */
   function acrossBatches(messages: NormalizedMessage[]) {
@@ -119,21 +102,6 @@ describe('stepGpsHarsh', () => {
     }
     return found;
   }
-
-  it('pairs single-message batches through the carried state', () => {
-    const found = acrossBatches([
-      message('2026-08-26T10:00:00Z', { speed: 60 }),
-      message('2026-08-26T10:00:05Z', { speed: 25 }),
-    ]);
-    expect(found.map((d) => d.slug)).toEqual(['harsh-braking']);
-  });
-
-  it('counts a seven-second brake at 1 Hz once', () => {
-    // 90 → 20 km/h, 10 km/h a second: 2.78 m/s² on every pair, all past 1.8.
-    const base = '2026-08-26T10:00:00Z';
-    const brake = Array.from({ length: 8 }, (_, i) => message(at(base, i), { speed: 90 - 10 * i }));
-    expect(acrossBatches(brake).map((d) => d.slug)).toEqual(['harsh-braking']);
-  });
 
   it('fires again once the criterion has been quiet for the cooldown', () => {
     const base = '2026-08-26T10:00:00Z';

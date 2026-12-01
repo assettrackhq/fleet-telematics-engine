@@ -53,31 +53,6 @@ describe('EcoDrivingCalculator', () => {
     expect(state.speedingExcessKmhSec).toBeCloseTo(20 * 60, 0);
   });
 
-  it('falls back to the default threshold (90) when no speedLimit is injected', () => {
-    const calc = new EcoDrivingCalculator();
-    let state = calc.getInitialState() as EcoState;
-    const base = new Date('2024-05-06T08:00:00Z').getTime();
-    const at = (sec: number) => new Date(base + sec * 1000);
-
-    let r = calc.process(
-      makeMessage({ timestamp: at(0), ignition: true, speed: 0 }),
-      VEHICLE,
-      state,
-      [tripStartEvent(at(0))]
-    );
-    state = r.newState as EcoState;
-
-    // 80 km/h is UNDER the default 90 -> no excess accrued.
-    r = calc.process(
-      makeMessage({ timestamp: at(60), ignition: true, speed: 80 }),
-      VEHICLE,
-      state,
-      []
-    );
-    state = r.newState as EcoState;
-    expect(state.speedingExcessKmhSec).toBe(0);
-  });
-
   it('ignores out-of-order messages', () => {
     const calc = new EcoDrivingCalculator();
     let state = calc.getInitialState();

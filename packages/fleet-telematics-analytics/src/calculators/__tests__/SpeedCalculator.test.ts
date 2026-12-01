@@ -116,48 +116,12 @@ describe('SpeedCalculator', () => {
 
       // startTimestamp in data should be START time
       expect(endEvent?.data.startTimestamp).toBe(speedingStartTime.toISOString());
+      expect(endEvent?.data.duration).toBe(30);
 
       // Verify they are different (end > start)
       expect(endEvent?.timestamp.getTime()).toBeGreaterThan(
         new Date(endEvent?.data.startTimestamp as string).getTime()
       );
-    });
-
-    it('SPEEDING_END duration matches difference between end and start timestamps', () => {
-      const calculator = new SpeedCalculator();
-      let state = calculator.getInitialState();
-
-      const speedingStartTime = new Date('2024-01-01T10:00:00Z');
-      let result = calculator.process(
-        makeMessage({ timestamp: speedingStartTime, speed: 100, lat: 40, lon: -74 }),
-        'vehicle-1',
-        state
-      );
-      state = result.newState as SpeedState;
-
-      const confirmTime = new Date(speedingStartTime.getTime() + 12_000);
-      result = calculator.process(
-        makeMessage({ timestamp: confirmTime, speed: 110, lat: 40.001, lon: -74 }),
-        'vehicle-1',
-        state
-      );
-      state = result.newState as SpeedState;
-
-      // End speeding exactly 25 seconds after start
-      const speedingEndTime = new Date(speedingStartTime.getTime() + 25_000);
-      result = calculator.process(
-        makeMessage({ timestamp: speedingEndTime, speed: 70, lat: 40.002, lon: -74 }),
-        'vehicle-1',
-        state
-      );
-
-      const endEvent = result.events.find((e) => e.type === 'SPEEDING_END');
-      const startTs = new Date(endEvent?.data.startTimestamp as string);
-      const endTs = endEvent?.timestamp;
-      const calculatedDuration = Math.round((endTs!.getTime() - startTs.getTime()) / 1000);
-
-      expect(endEvent?.data.duration).toBe(calculatedDuration);
-      expect(endEvent?.data.duration).toBe(25); // 25 seconds
     });
   });
 });

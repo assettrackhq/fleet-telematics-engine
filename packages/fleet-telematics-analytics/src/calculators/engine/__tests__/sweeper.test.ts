@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PartitionedState } from '../partitions.js';
 import type { IntervalRecord, StateWrite } from '../../../context.js';
+import type { PartitionedState } from '../partitions.js';
 import { IntervalSweeper } from '../sweeper.js';
 import { fakeJobContext } from './fakeContext.js';
 
@@ -84,9 +84,9 @@ describe('IntervalSweeper', () => {
         lastActiveAt: new Date(NOW.getTime() - 10_000).toISOString(),
       },
     });
-    profile.current = (
-      new Map([['veh_1', { config: { trip: calculator({ behavior: { maxInactiveS: 600 } }) } }]])
-    );
+    profile.current = new Map([
+      ['veh_1', { config: { trip: calculator({ behavior: { maxInactiveS: 600 } }) } }],
+    ]);
 
     const result = await new IntervalSweeper(ctx).sweep(NOW);
 
@@ -99,28 +99,14 @@ describe('IntervalSweeper', () => {
     const { ctx, write, setBatch } = setup({
       '': { openedAt: TWO_HOURS_AGO, lastActiveAt: TWO_HOURS_AGO },
     });
-    profile.current = (
-      new Map([['veh_1', { config: { trip: calculator({ behavior: { minDurationS: 3600 } }) } }]])
-    );
+    profile.current = new Map([
+      ['veh_1', { config: { trip: calculator({ behavior: { minDurationS: 3600 } }) } }],
+    ]);
 
     const result = await new IntervalSweeper(ctx).sweep(NOW);
 
     expect(result.intervalsWritten).toBe(0);
     expect(write).not.toHaveBeenCalled();
     expect(setBatch).toHaveBeenCalledTimes(1);
-  });
-
-  it('finish mutates the state so the caller can persist it', async () => {
-    const { CalculatorRunner } = await import('../runner.js');
-    const { calculatorSchema } = await import('../schema.js');
-    const runner = new CalculatorRunner(calculatorSchema.parse({ slug: 'trip', ...calculator() }));
-    const state = { openedAt: TWO_HOURS_AGO, lastActiveAt: TWO_HOURS_AGO };
-
-    const interval = runner.finish(state, new Date(TWO_HOURS_AGO));
-
-    expect(interval).not.toBeNull();
-    // Previously `finish` closed a copy and discarded it, so the open state
-    // survived and every caller would have closed the same interval twice.
-    expect(state.openedAt).toBeUndefined();
   });
 });

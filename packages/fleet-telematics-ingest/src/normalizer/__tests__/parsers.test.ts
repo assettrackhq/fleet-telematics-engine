@@ -5,17 +5,13 @@ describe('getNestedValue', () => {
   it('returns null for non-string sources instead of throwing', () => {
     const raw = { 'position.speed': 42 };
 
-    expect(() => getNestedValue(raw, 7 as unknown as string)).not.toThrow();
     expect(getNestedValue(raw, 7 as unknown as string)).toBeNull();
     expect(getNestedValue(raw, { source: 7 } as unknown as string)).toBeNull();
     expect(getNestedValue(raw, undefined as unknown as string)).toBeNull();
   });
 
-  it('resolves flat dotted keys', () => {
+  it('resolves both flat dotted keys and nested paths', () => {
     expect(getNestedValue({ 'position.speed': 42 }, 'position.speed')).toBe(42);
-  });
-
-  it('resolves nested paths', () => {
     expect(getNestedValue({ position: { speed: 42 } }, 'position.speed')).toBe(42);
   });
 });

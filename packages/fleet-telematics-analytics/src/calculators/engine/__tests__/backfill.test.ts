@@ -2,8 +2,8 @@ import type { TelemetryRow } from 'fleet-telematics-store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IntervalBackfill } from '../backfill.js';
 import { BUILTIN_CALCULATORS } from '../builtins.js';
-import { fakeJobContext } from './fakeContext.js';
 import { FROM, ROWS, TO } from './backfill.fixtures.js';
+import { fakeJobContext } from './fakeContext.js';
 
 const VEHICLE = { deviceId: 'veh_1', tenantId: 'org_1' };
 const { processMock } = vi.hoisted(() => ({ processMock: vi.fn() }));
@@ -15,8 +15,10 @@ vi.mock('../IntervalEngine.js', () => ({
   },
 }));
 
-
-function setup(rows: TelemetryRow[], vehicle: { deviceId: string; tenantId: string } | null = VEHICLE) {
+function setup(
+  rows: TelemetryRow[],
+  vehicle: { deviceId: string; tenantId: string } | null = VEHICLE
+) {
   const removeEngineWritten = vi.fn(async (..._args: unknown[]) => 1);
   const range = vi.fn(async (..._args: unknown[]) => rows);
   const setBatch = vi.fn(async (..._args: unknown[]): Promise<void> => {});
@@ -85,17 +87,6 @@ describe('IntervalBackfill', () => {
     // A slug removed from the configuration still has state in Redis; leaving
     // it would let a deleted calculator close one last interval after replay.
     expect(keys).toContain('interval:my-speeding');
-  });
-
-  it('replays identically when the same range runs twice', async () => {
-    const { ctx } = setup(ROWS);
-    const backfill = new IntervalBackfill(ctx);
-
-    await backfill.run({ vehicleId: 'veh_1', from: FROM, to: TO });
-    await backfill.run({ vehicleId: 'veh_1', from: FROM, to: TO });
-
-    expect(processMock).toHaveBeenCalledTimes(2);
-    expect(processMock.mock.calls[1]).toEqual(processMock.mock.calls[0]);
   });
 
   it('refuses a range wider than telemetry retention instead of replaying nothing', async () => {

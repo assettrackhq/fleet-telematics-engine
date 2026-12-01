@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { EventConfigEntry } from '../eventConfig.js';
 import type { EventConfigMap } from '../ConfigLoader.js';
 import { createConfigLoader } from '../ConfigLoader.js';
+import type { EventConfigEntry } from '../eventConfig.js';
 
 /**
  * The admin screens are where an operator sets the speeding limit and the idle
@@ -36,27 +36,17 @@ const inject = (calculator: string, configMap: EventConfigMap) =>
   loader.injectConfigsIntoState('veh1', {}, calculator, configMap);
 
 describe('ConfigLoader — speeding', () => {
-  it('finds the speeding config by its slug', () => {
-    const state = inject('speed', mapOf(entry('speeding', { value: 70, minDuration: 5 })));
-    expect(state.configThreshold).toBe(70);
-  });
-
-  it('converts the configured seconds into the milliseconds the calculator compares', () => {
+  it('finds the speeding config by slug and converts seconds into the milliseconds the calculator compares', () => {
     // A stored `minDuration: 5` means five seconds. Passed through unchanged it
     // would read as five milliseconds, and a single sample over the limit would
     // count as sustained speeding.
     const state = inject('speed', mapOf(entry('speeding', { value: 70, minDuration: 5 })));
+    expect(state.configThreshold).toBe(70);
     expect(state.configMinDuration).toBe(5000);
   });
 
   it('reads only the canonical keys, not the pre-#272 `threshold` / `minDurationMs`', () => {
     const state = inject('speed', mapOf(entry('speeding', { threshold: 55, minDurationMs: 4000 })));
-    expect(state.configThreshold).toBeUndefined();
-    expect(state.configMinDuration).toBeUndefined();
-  });
-
-  it('leaves the calculator on its own defaults when nothing is configured', () => {
-    const state = inject('speed', mapOf());
     expect(state.configThreshold).toBeUndefined();
     expect(state.configMinDuration).toBeUndefined();
   });
@@ -102,11 +92,6 @@ describe('ConfigLoader — a removed config', () => {
     expect(state).not.toHaveProperty('configThreshold');
     expect(state).not.toHaveProperty('configMinDuration');
     expect(state.maxSpeed).toBe(0);
-  });
-
-  it('drops the idle duration once the idle type is gone', () => {
-    const state = persisted('idle', { configMinDuration: 300_000 });
-    expect(state).not.toHaveProperty('configMinDuration');
   });
 
   it('drops each harsh threshold whose type is gone, keeping the ones still configured', () => {

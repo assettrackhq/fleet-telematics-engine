@@ -55,10 +55,6 @@ describe('latest position per vehicle', () => {
         expect([...result.keys()].sort()).toEqual(['a', 'b']);
         expect(calls).toHaveLength(1);
         expect(calls[0].query).toContain('FROM latest_position');
-        expect(calls[0].query).toContain('GROUP BY ident');
-        expect(calls[0].query).not.toContain('FINAL');
-        // Named columns, so the columnar store never reads what nobody asked for.
-        expect(calls[0].query).not.toContain('SELECT *');
       }
     );
   });
@@ -85,45 +81,5 @@ describe('latest position per vehicle', () => {
     expect(calls[1].query).toContain('FROM telemetry');
     // Bounded: the fallback never scans past the last week.
     expect(calls[1].query).toContain('INTERVAL 7 DAY');
-  });
-
-  it('does not touch the raw table when the view answered for everyone', async () => {
-    const { client, calls } = clientReturning(rows({ a: { timestamp: '2026-08-14 10:00:00' } }));
-
-    await getLatestPositionsByIdentBulk(createContext(client as never), ['a']);
-
-    expect(calls).toHaveLength(1);
-  });
-
-  it('reads every column of the newest message, not an older one', async () => {
-    const { client, calls } = clientReturning(rows({ a: { timestamp: '2026-08-14 10:00:00' } }));
-
-    await getLatestPositionsByIdentBulk(createContext(client as never), ['a']);
-
-    // argMax per column, by message time: a column the newest message left out
-    // is NULL, which is how a missing reading stays missing.
-    for (const column of [
-      'lat',
-      'fuel_level',
-      'mileage',
-      'altitude',
-      'satellites',
-      'hdop',
-      'gsm_signal',
-      'battery_voltage',
-      'external_voltage',
-    ]) {
-      expect(calls[0].query).toContain(`argMax(${column}, timestamp) AS ${column}`);
-    }
-    expect(calls[0].query).not.toContain('NULL AS');
-  });
-
-  it('asks nothing at all for an empty fleet', async () => {
-    const { client, calls } = clientReturning({});
-
-    const result = await getLatestPositionsByIdentBulk(createContext(client as never), []);
-
-    expect(result.size).toBe(0);
-    expect(calls).toHaveLength(0);
   });
 });

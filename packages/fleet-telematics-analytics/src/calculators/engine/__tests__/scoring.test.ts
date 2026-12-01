@@ -65,21 +65,9 @@ describe('scoring at close', () => {
     ]);
 
     expect(closed).toHaveLength(2);
-    expect(closed[0].metrics).toMatchObject({ tier: 0, weight: 1, value: 10 });
-    expect(closed[1].metrics).toMatchObject({ tier: 0, weight: 1, value: 5 });
-  });
-
-  it('wears the tier severity and records tier, weight and value', () => {
-    // 100 km/h against a 90 limit: excess 10 → tier 0 (LOW), although the
-    // calculator itself is HIGH.
-    const { closed } = run(speedingRunner(), [
-      message('2026-08-26T10:00:00Z', { speed: 100 }),
-      message('2026-08-26T10:00:10Z', { speed: 40 }),
-    ]);
-
-    expect(closed).toHaveLength(1);
     expect(closed[0].severity).toBe('LOW');
     expect(closed[0].metrics).toMatchObject({ tier: 0, weight: 1, value: 10 });
+    expect(closed[1].metrics).toMatchObject({ tier: 0, weight: 1, value: 5 });
   });
 
   it('climbs tiers with the value', () => {

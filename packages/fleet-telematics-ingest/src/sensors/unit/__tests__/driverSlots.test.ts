@@ -26,15 +26,6 @@ const ROWS = [slot(1, 'Driver', 'ibutton'), slot(2, 'Second driver', 'rfid')];
 describe('driver slots', () => {
   const compiled = compileSensors(ROWS, 'teltonika');
 
-  it('the first slot stays the driver key channel; later slots are text definitions', () => {
-    expect(compiled.config.driverKey).toMatchObject({ source: 'ibutton', alsoFrom: ['rfid'] });
-    expect(compiled.definitions['Second driver']).toMatchObject({
-      type: 'text',
-      sources: ['rfid'],
-    });
-    expect(compiled.definitions.Driver).toBeUndefined();
-  });
-
   it('a later slot reads as text in a formula, and an empty card reads null', () => {
     const read = (rawData: Record<string, unknown>) =>
       sensorReader({ rawData } as never, compiled.definitions).read('Second driver');

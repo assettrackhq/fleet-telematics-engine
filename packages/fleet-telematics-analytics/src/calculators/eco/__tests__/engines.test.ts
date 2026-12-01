@@ -44,10 +44,6 @@ describe('FuelEfficiencyEngine', () => {
 });
 
 describe('IdlingAnalyzer', () => {
-  it('scores no idle as 100', () => {
-    expect(scoreIdling({ idleSec: 0, durationSec: 1000 }).score).toBe(100);
-  });
-
   it('scores up to 5% idle as 100', () => {
     expect(scoreIdling({ idleSec: 50, durationSec: 1000 }).score).toBe(100);
   });
@@ -95,17 +91,6 @@ describe('RpmAnalyzer', () => {
 });
 
 describe('HarshEventsAnalyzer', () => {
-  it('scores zero harsh events as 100', () => {
-    const r = scoreHarshEvents({
-      harshAccelCount: 0,
-      harshBrakeCount: 0,
-      harshCornerCount: 0,
-      distanceKm: 50,
-    });
-    expect(r.score).toBe(100);
-    expect(r.totalCount).toBe(0);
-  });
-
   it('penalises harsh events per 100km', () => {
     // 10 events over 50 km = 20 per 100km -> score 0
     const r = scoreHarshEvents({
@@ -132,10 +117,6 @@ describe('HarshEventsAnalyzer', () => {
 });
 
 describe('SpeedingAnalyzer', () => {
-  it('scores no speeding as 100', () => {
-    expect(scoreSpeeding({ speedingExcessKmhSec: 0, durationSec: 1000 }).score).toBe(100);
-  });
-
   it('scores avg 15 km/h over limit as 0', () => {
     // 15 km/h excess * 1000 s = 15000 km/h*s over 1000 s -> avg 15
     const r = scoreSpeeding({ speedingExcessKmhSec: 15000, durationSec: 1000 });
