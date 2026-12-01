@@ -22,7 +22,20 @@ importers:
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.27.7))
 
   packages/fleet-telematics-analytics:
+    dependencies:
+      fleet-telematics-ingest:
+        specifier: workspace:*
+        version: link:../fleet-telematics-ingest
+      fleet-telematics-store:
+        specifier: workspace:*
+        version: link:../fleet-telematics-store
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.7
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(postcss@8.5.34)(typescript@6.0.3)
