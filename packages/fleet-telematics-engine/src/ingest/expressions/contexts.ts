@@ -68,6 +68,51 @@ export const MAPPING_FUNCTIONS: Record<string, Fn> = {
     return num(value) === null ? null : Number(value);
   },
   /**
+   * Bits are counted from 1 and read with arithmetic rather than `>>`, which
+   * would cut the value to 32 bits; anything up to 2^53 works.
+   */
+  bit: ([value, n]) => {
+    const x = int(value);
+    const at = width(n);
+    return x === null || at === null ? null : mod(Math.floor(x / 2 ** (at - 1)), 2);
+  },
+  bits: ([value, from, count]) => {
+    const x = int(value);
+    const at = width(from);
+    const size = width(count);
+    if (x === null || at === null || size === null) return null;
+    return mod(Math.floor(x / 2 ** (at - 1)), 2 ** size);
+  },
+  /** Two's complement of the lowest `bits` bits: `signed(65535, 16)` is -1. */
+  signed: ([value, bits]) => {
+    const x = int(value);
+    const size = width(bits);
+    if (x === null || size === null) return null;
+    const low = mod(x, 2 ** size);
+    return low >= 2 ** (size - 1) ? low - 2 ** size : low;
+  },
+  /** `from` counts from 0; without `count`, to the end. */
+  substr: ([text, from, count]) => {
+    if (typeof text !== 'string' || !natural(from)) return null;
+    if (count === undefined) return text.slice(from);
+    return natural(count) ? text.slice(from, from + count) : null;
+  },
+  len: ([text]) => (typeof text === 'string' ? text.length : null),
+  lower: ([text]) => (typeof text === 'string' ? text.toLowerCase() : null),
+  upper: ([text]) => (typeof text === 'string' ? text.toUpperCase() : null),
+  ltrim: ([text, chars]) => trim(text, chars, 'start'),
+  rtrim: ([text, chars]) => trim(text, chars, 'end'),
+  lfill: ([text, size, fill = '0']) =>
+    typeof text === 'string' && natural(size) && typeof fill === 'string' && fill !== ''
+      ? text.padStart(size, fill)
+      : null,
+  /** Base 10, strictly: `dec('0x10')` and `dec('12abc')` are null, not 16 and 12. */
+  dec: ([value]) => {
+    if (typeof value === 'number') return value;
+    if (typeof value !== 'string' || !/^\s*[+-]?\d+(\.\d+)?\s*$/.test(value)) return null;
+    return Number(value);
+  },
+  /**
    * A path into a JSON payload, dot-separated. The device decides the shape, so
    * a missing branch is null rather than an error — a firmware that stops
    * sending a field should not break every other sensor in the mapping.
@@ -82,6 +127,32 @@ export const MAPPING_FUNCTIONS: Record<string, Fn> = {
     return isValue(current) ? current : null;
   },
 };
+
+const int = (value: Value): number | null =>
+  typeof value === 'number' && Number.isInteger(value) ? value : null;
+
+/** A bit position or a bit count: 1 to 53, the integers a double holds exactly. */
+const width = (value: Value): number | null => {
+  const n = int(value);
+  return n !== null && n >= 1 && n <= 53 ? n : null;
+};
+
+const natural = (value: Value | undefined): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+/** Always non-negative, so a negative integer reads as its two's complement bits. */
+const mod = (a: number, b: number): number => ((a % b) + b) % b;
+
+function trim(text: Value, chars: Value | undefined, side: 'start' | 'end'): Value {
+  if (typeof text !== 'string') return null;
+  if (chars === undefined) return side === 'start' ? text.trimStart() : text.trimEnd();
+  if (typeof chars !== 'string') return null;
+  let start = 0;
+  let end = text.length;
+  if (side === 'start') while (start < end && chars.includes(text[start])) start += 1;
+  else while (end > start && chars.includes(text[end - 1])) end -= 1;
+  return text.slice(start, end);
+}
 
 function reduceNumbers(args: Value[], pick: (a: number, b: number) => number): Value {
   const numbers = args.map(num).filter((value): value is number => value !== null);

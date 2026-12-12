@@ -22,6 +22,7 @@ export class ExpressionError extends Error {
  * and fails somewhere less obvious than where the mistake is.
  */
 const OPERATORS = [
+  '??',
   '>=',
   '<=',
   '==',
@@ -66,6 +67,17 @@ export function tokenize(input: string): Token[] {
     // `$speed` — a sensor reference. Distinct from a bare identifier so a
     // missing sensor reads as null rather than as an unknown function.
     if (char === '$') {
+      // `$[Fuel level]` names a sensor whose name has spaces or other characters
+      // an identifier cannot carry.
+      if (input[i + 1] === '[') {
+        const end = input.indexOf(']', i + 2);
+        const name = input.slice(i + 2, end === -1 ? undefined : end).trim();
+        if (!name) throw new ExpressionError('Expected a sensor name after $[', i);
+        if (end === -1) throw new ExpressionError('Expected "]" after a sensor name', i);
+        tokens.push({ type: 'sensor', value: name, at: i });
+        i = end + 1;
+        continue;
+      }
       const match = /^\$[A-Za-z_][A-Za-z0-9_.]*/.exec(input.slice(i));
       if (!match) throw new ExpressionError('Expected a sensor name after $', i);
       tokens.push({ type: 'sensor', value: match[0].slice(1), at: i });

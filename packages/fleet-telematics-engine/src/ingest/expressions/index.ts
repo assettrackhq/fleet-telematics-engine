@@ -16,11 +16,20 @@ export type ExpressionContextKind = 'selector' | 'mapping';
  * by the fleet's message rate.
  */
 export class CompiledExpression {
+  /**
+   * What the expression reads, deduplicated in first-seen order, so a host can
+   * order formulas and refuse a cycle. `previous` holds the sensors read through
+   * `prev`/`previous`; `parameters` holds every bare identifier, `prev` ones too.
+   */
+  readonly references: { sensors: string[]; previous: string[]; parameters: string[] };
+
   constructor(
     readonly source: string,
     private readonly ast: Node,
     private readonly functions: Record<string, (args: Value[]) => Value>
-  ) {}
+  ) {
+    this.references = referencesOf(ast);
+  }
 
   evaluate(context: Omit<EvalContext, 'functions'>): Value {
     return evaluate(this.ast, { ...context, functions: this.functions });
@@ -37,7 +46,83 @@ export function compile(
   kind: ExpressionContextKind = 'selector'
 ): CompiledExpression {
   const functions = kind === 'mapping' ? MAPPING_FUNCTIONS : SELECTOR_FUNCTIONS;
-  return new CompiledExpression(source, parseExpression(source), functions);
+  const ast = parseExpression(source);
+  check(ast, functions);
+  return new CompiledExpression(source, ast, functions);
+}
+
+const SPECIAL_FORMS = ['list', 'previous', 'exists', 'prev'];
+
+/**
+ * Refuses an unknown function or a malformed `previous`/`prev` while the
+ * expression is being saved. Left to the evaluator, a call in a branch that is
+ * rarely taken would fail on some later message instead.
+ */
+function check(node: Node, functions: Record<string, unknown>): void {
+  switch (node.kind) {
+    case 'unary':
+      check(node.operand, functions);
+      return;
+    case 'binary':
+      check(node.left, functions);
+      check(node.right, functions);
+      return;
+    case 'index':
+      check(node.target, functions);
+      check(node.index, functions);
+      return;
+    case 'call': {
+      const [arg] = node.args;
+      if (node.name === 'previous' && arg?.kind !== 'sensor') {
+        throw new ExpressionError('previous() takes a sensor, as in previous($speed)');
+      }
+      if (node.name === 'prev' && arg?.kind !== 'sensor' && arg?.kind !== 'identifier') {
+        throw new ExpressionError('prev() takes a parameter or a sensor');
+      }
+      if (!SPECIAL_FORMS.includes(node.name) && !Object.hasOwn(functions, node.name)) {
+        throw new ExpressionError(`Unknown function ${node.name}()`);
+      }
+      for (const child of node.args) check(child, functions);
+    }
+  }
+}
+
+function referencesOf(ast: Node): CompiledExpression['references'] {
+  const sensors = new Set<string>();
+  const previous = new Set<string>();
+  const parameters = new Set<string>();
+  const walk = (node: Node): void => {
+    switch (node.kind) {
+      case 'sensor':
+        sensors.add(node.name);
+        return;
+      case 'identifier':
+        parameters.add(node.name);
+        return;
+      case 'unary':
+        walk(node.operand);
+        return;
+      case 'binary':
+        walk(node.left);
+        walk(node.right);
+        return;
+      case 'index':
+        walk(node.target);
+        walk(node.index);
+        return;
+      case 'call': {
+        const [arg] = node.args;
+        if ((node.name === 'prev' || node.name === 'previous') && arg?.kind === 'sensor') {
+          previous.add(arg.name);
+          return;
+        }
+        // `prev(ain.1)` reaches the identifier case, which is where it belongs.
+        for (const child of node.args) walk(child);
+      }
+    }
+  };
+  walk(ast);
+  return { sensors: [...sensors], previous: [...previous], parameters: [...parameters] };
 }
 
 /**

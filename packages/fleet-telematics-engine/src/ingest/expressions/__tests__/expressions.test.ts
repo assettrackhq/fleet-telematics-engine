@@ -92,3 +92,73 @@ describe('functions', () => {
     expect(run("$gear in ['R', 'N']", { gear: 'D' })).toBe(false);
   });
 });
+
+const map = (
+  src: string,
+  p: Record<string, unknown> = {},
+  s: Record<string, unknown> = {},
+  pp: Record<string, unknown> = {},
+  ps: Record<string, unknown> = {}
+) =>
+  compile(src, 'mapping').evaluate({
+    sensor: (n) => (s[n] ?? null) as never,
+    parameter: (n) => (p[n] ?? null) as never,
+    previous: (n) => (ps[n] ?? null) as never,
+    previousParameter: (n) => (pp[n] ?? null) as never,
+  });
+
+describe('sensor formulas', () => {
+  it('names a sensor with spaces as $[Name]', () => {
+    expect(map('$[Fuel level] * 2', {}, { 'Fuel level': 21 })).toBe(42);
+    expect(() => compile('$[Fuel', 'mapping')).toThrow(/Expected "\]" after a sensor name/);
+  });
+
+  it('takes the first available value with ??, 0 included, loosest of all', () => {
+    expect(map('ain.1 ?? ain.0', { 'ain.0': 5 })).toBe(5);
+    expect(map('ain.1 ?? ain.0', { 'ain.1': 0, 'ain.0': 5 })).toBe(0);
+    expect(map('ain.1 ?? 1 + 2')).toBe(3);
+  });
+
+  it('reads bits counted from 1, and signed integers', () => {
+    expect([
+      map('bit(x, 1)', { x: 5 }),
+      map('bit(x, 2)', { x: 5 }),
+      map('bit(x, 3)', { x: 5 }),
+    ]).toEqual([1, 0, 1]);
+    expect(map('bit(x, 0)', { x: 5 })).toBeNull();
+    expect(map('bits(x, 5, 4)', { x: 0xab })).toBe(0xa);
+    expect(map('signed(x, 16)', { x: 65535 })).toBe(-1);
+    expect(map('signed(x, 16)', { x: 32767 })).toBe(32767);
+    expect(map('signed(x, 8)', { x: 0x80 })).toBe(-128);
+  });
+
+  it('reads the previous value of a parameter or a sensor', () => {
+    expect(map('ain.0 - prev(ain.0)', { 'ain.0': 7 }, {}, { 'ain.0': 4 })).toBe(3);
+    expect(map('prev($[Speed])', {}, {}, {}, { Speed: 30 })).toBe(30);
+    expect(() => compile('prev(1 + 1)', 'mapping')).toThrow(/takes a parameter or a sensor/);
+  });
+
+  it('cuts and pads text for driver ids', () => {
+    expect(map("substr('ABCDEF', 1, 3)")).toBe('BCD');
+    expect([map("len('abc')"), map("lower('AbC')"), map("upper('ab')")]).toEqual([3, 'abc', 'AB']);
+    expect([map("ltrim('0012', '0')"), map("rtrim('a  ')"), map("lfill('42', 5, '0')")]).toEqual([
+      '12',
+      'a',
+      '00042',
+    ]);
+    expect([map("dec('00123')"), map("dec('x')"), map('len(5)')]).toEqual([123, null, null]);
+  });
+
+  it('refuses an unknown function when compiled, not when a message arrives', () => {
+    expect(() => compile('bitt(x, 1)', 'mapping')).toThrow(/Unknown function bitt\(\)/);
+    expect(() => compile('bit(1, 1)')).toThrow(/Unknown function bit\(\)/);
+  });
+
+  it('lists what a formula reads', () => {
+    expect(compile('$[A] + prev($[B]) + ain.0 + prev(ain.1)', 'mapping').references).toEqual({
+      sensors: ['A'],
+      previous: ['B'],
+      parameters: ['ain.0', 'ain.1'],
+    });
+  });
+});
