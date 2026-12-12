@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NormalizedMessage } from '../../types.js';
-import { type SensorDefinitions, sensorDefinitionsSchema } from '../definitions.js';
+import { calibrate, type SensorDefinitions, sensorDefinitionsSchema } from '../definitions.js';
 import { sensorReader } from '../index.js';
 
 /**
@@ -176,5 +176,29 @@ describe('precedence', () => {
     const read = sensorReader(message({ io_500: 7 }), define({}));
 
     expect(read.read('io_500')).toBe(7);
+  });
+});
+
+describe('calibrate', () => {
+  const pts = [
+    { raw: 0, value: 0 },
+    { raw: 10, value: 100 },
+    { raw: 20, value: 150 },
+  ];
+
+  it('extends the end segments when asked, and clamps otherwise', () => {
+    expect(calibrate(25, pts)).toBe(150);
+    expect(calibrate(25, pts, { extend: true })).toBe(175);
+    expect(calibrate(-5, pts, { extend: true })).toBe(-50);
+    expect(calibrate(15, pts, { extend: true })).toBe(125);
+  });
+
+  it('gives the end value for a zero-span end segment or a single point', () => {
+    const flat = [
+      { raw: 5, value: 7 },
+      { raw: 5, value: 9 },
+    ];
+    expect(calibrate(1, flat, { extend: true })).toBe(7);
+    expect(calibrate(9, [{ raw: 5, value: 7 }], { extend: true })).toBe(7);
   });
 });

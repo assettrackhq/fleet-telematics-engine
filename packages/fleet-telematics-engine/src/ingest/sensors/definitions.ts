@@ -147,14 +147,29 @@ export function firstPresent(raw: Record<string, unknown>, paths: string[]): unk
  *
  * Clamped at both ends rather than extrapolated: a curve describes the range
  * somebody measured, and a straight line beyond it is a guess presented as a
- * measurement.
+ * measurement. `extend` opts in to the guess: the slope of the first two points
+ * continues below the start and that of the last two above the end, for a
+ * table measured only part of the way (a tank filled to 90%).
  */
-export function calibrate(value: number, points: { raw: number; value: number }[]): number {
+export function calibrate(
+  value: number,
+  points: { raw: number; value: number }[],
+  options: { extend?: boolean } = {}
+): number {
   if (points.length === 0) return value;
 
   const sorted = [...points].sort((a, b) => a.raw - b.raw);
-  if (value <= sorted[0].raw) return sorted[0].value;
-  if (value >= sorted[sorted.length - 1].raw) return sorted[sorted.length - 1].value;
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (value <= first.raw || value >= last.raw) {
+    const below = value <= first.raw;
+    const end = below ? first : last;
+    const next = below ? sorted[1] : sorted[sorted.length - 2];
+    const span = next ? Math.abs(next.raw - end.raw) : 0;
+    // A single point or a zero-span end segment has no slope: the end value.
+    if (!options.extend || value === end.raw || span === 0) return end.value;
+    return end.value + ((value - end.raw) / (next.raw - end.raw)) * (next.value - end.value);
+  }
 
   for (let i = 1; i < sorted.length; i += 1) {
     const low = sorted[i - 1];
