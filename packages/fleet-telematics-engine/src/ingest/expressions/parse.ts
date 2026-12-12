@@ -15,6 +15,8 @@ export type Node =
  * wrong would silently invert on the one rule that combines conditions.
  */
 const PRECEDENCE: Record<string, number> = {
+  // Loosest of all: `a ?? b + c` falls back to the whole sum.
+  '??': 0,
   '||': 1,
   '&&': 2,
   '|': 3,

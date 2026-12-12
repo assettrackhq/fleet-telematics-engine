@@ -7,6 +7,8 @@ export interface EvalContext {
   sensor(name: string): Value;
   /** The same sensor on the previous message, for `previous($speed)`. */
   previous?(name: string): Value;
+  /** The same parameter on the previous message, for `prev(ain.0)`. */
+  previousParameter?(name: string): Value;
   /** Bare identifiers — the raw parameters, in the mapping context only. */
   parameter?(name: string): Value;
   functions: Record<string, (args: Value[]) => Value>;
@@ -59,6 +61,19 @@ export function evaluate(node: Node, context: EvalContext): Value {
         return context.previous ? sanitise(context.previous(arg.name)) : null;
       }
 
+      // `prev` is `previous` for a parameter as well as a sensor, by name for
+      // the same reason.
+      if (node.name === 'prev') {
+        const [arg] = node.args;
+        if (arg?.kind === 'sensor') {
+          return context.previous ? sanitise(context.previous(arg.name)) : null;
+        }
+        if (arg?.kind === 'identifier') {
+          return context.previousParameter ? sanitise(context.previousParameter(arg.name)) : null;
+        }
+        throw new ExpressionError('prev() takes a parameter or a sensor');
+      }
+
       // `exists` asks whether a sensor reported at all, so a null must reach it
       // rather than being short-circuited into false on the way.
       if (node.name === 'exists') {
@@ -87,6 +102,13 @@ function applyUnary(operator: string, value: Value): Value {
 
 function applyBinary(node: Extract<Node, { kind: 'binary' }>, context: EvalContext): Value {
   const { operator } = node;
+
+  // The first available value: 0, false and '' are values, only null falls
+  // through, and the right side is not read when the left one answered.
+  if (operator === '??') {
+    const left = evaluate(node.left, context);
+    return left !== null ? left : evaluate(node.right, context);
+  }
 
   // Short-circuit before evaluating the right side: `exists($fuel) && $fuel < 10`
   // must not read a sensor the left side just said is absent.
