@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
+- `calibrate(value, points, { extend: true })` continues the slope of the first two points below
+  the start and of the last two above the end instead of clamping. Without the option it clamps, as
+  before.
 - Expressions gain `$[Name]` for sensor names with spaces, `a ?? b` for the first non-null value,
   `prev(x)` for a parameter's or a sensor's previous value, and, in the mapping context, `bit`,
   `bits`, `signed`, `substr`, `len`, `lower`, `upper`, `ltrim`, `rtrim`, `lfill` and `dec`.
