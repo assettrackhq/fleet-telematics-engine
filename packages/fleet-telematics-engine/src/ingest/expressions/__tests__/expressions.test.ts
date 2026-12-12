@@ -162,3 +162,39 @@ describe('sensor formulas', () => {
     });
   });
 });
+
+describe('sensor formulas, edge cases', () => {
+  it('refuses an empty or blank $[]', () => {
+    expect(() => compile('$[]', 'mapping')).toThrow(/Expected a sensor name after \$\[/);
+    expect(() => compile('$[ ]', 'mapping')).toThrow(/Expected a sensor name after \$\[/);
+  });
+
+  it('does not read the right side of ?? when the left one answered', () => {
+    const read: string[] = [];
+    const value = compile('$a ?? $b', 'mapping').evaluate({
+      sensor: (name) => {
+        read.push(name);
+        return name === 'a' ? 0 : 1;
+      },
+    });
+    expect(value).toBe(0);
+    expect(read).toEqual(['a']);
+  });
+
+  it('reads bits and signs above 32 bits', () => {
+    const x = 2 ** 40 + 1;
+    expect([map('bit(x, 41)', { x }), map('bit(x, 1)', { x }), map('bit(x, 2)', { x })]).toEqual([
+      1, 1, 0,
+    ]);
+    expect(map('signed(x, 40)', { x: 2 ** 40 - 1 })).toBe(-1);
+    expect(map('signed(x, 40)', { x: 2 ** 39 })).toBe(-(2 ** 39));
+    expect(map('signed(x, 40)', { x: 2 ** 39 - 1 })).toBe(2 ** 39 - 1);
+  });
+
+  it('refuses an unknown function in a branch that would never run', () => {
+    expect(() => compile('if(false, fetch(1), 0)')).toThrow(/Unknown function fetch\(\)/);
+    expect(() => compile('if(false, fetch(1), 0)', 'mapping')).toThrow(
+      /Unknown function fetch\(\)/
+    );
+  });
+});
