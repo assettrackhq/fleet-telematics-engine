@@ -131,10 +131,23 @@ export class ConnectivityMonitor {
           end: silence.end,
           metrics: { duration: seconds },
         });
+        const begin = silence.begin.toISOString();
+        // A silence that began and ended between two runs was never announced
+        // open; its start goes out with its end, under the id the run that saw
+        // it open would have used, so a host pairing the two finds both.
+        if (begin !== state.since && calculator.notifications.onStart !== null) {
+          transitions.push({
+            id: `${SLUG}:start:${vehicle.deviceId}::${begin}`,
+            vehicleId: vehicle.deviceId,
+            type: `${SLUG}:start`,
+            timestamp: silence.begin,
+            data: {},
+          });
+        }
         // Unpartitioned, so the partition between the colons is empty, as in stepping.
         if (calculator.notifications.onEnd !== null) {
           transitions.push({
-            id: `${SLUG}:end:${vehicle.deviceId}::${silence.begin.toISOString()}`,
+            id: `${SLUG}:end:${vehicle.deviceId}::${begin}`,
             vehicleId: vehicle.deviceId,
             type: `${SLUG}:end`,
             timestamp: silence.end,
@@ -144,7 +157,9 @@ export class ConnectivityMonitor {
       }
 
       const last = lastSeen.toISOString();
-      const silent = (now.getTime() - lastSeen.getTime()) / 1000 >= threshold;
+      // Opened at `least`, not at the threshold: a silence announced open is
+      // then already long enough to be stored, so its end always follows.
+      const silent = (now.getTime() - lastSeen.getTime()) / 1000 >= least;
       // Backdated to the last message, not to the moment this timer noticed:
       // the silence began when the device stopped, and a report that says
       // otherwise is off by however long the timer's period is.

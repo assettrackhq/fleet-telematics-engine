@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0
+
+- `ConnectivityMonitor` pairs every `:start` with an `:end`. A silence is opened once it has lasted
+  `max(minActiveS, minDurationS)`, so one announced open is always long enough to be stored. A
+  silence that began and ended between two runs announces its `:start` together with its `:end`,
+  under the id a run that saw it open would have used.
+- A geofence takes `timeZone`, an IANA zone, `UTC` when absent; `activeDays` (0 is Sunday) and the
+  active hours are read in it, across DST changes, and a window past midnight wraps.
+- A `LINE` geofence measures across 180° of longitude the short way round.
+- A message whose timestamp cannot be read is outside every `datetime` window and every geofence
+  schedule, where `Intl` would have thrown.
+
 ## 0.10.0
 
 - `IntervalSweeper.sweep` returns `transitions`: the `:end` of every interval it closes whose

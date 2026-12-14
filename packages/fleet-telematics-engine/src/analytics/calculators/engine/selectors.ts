@@ -118,6 +118,8 @@ export class CompiledSelectors {
  * fleet's 08:00 on both sides of a DST change.
  */
 function withinSchedule(selector: Extract<Selector, { type: 'datetime' }>, at: Date): boolean {
+  // Intl throws on an Invalid Date; a message with no readable time is in no window.
+  if (Number.isNaN(at.getTime())) return false;
   const local = localTime(selector.zone, at);
 
   if (selector.days.length > 0 && !selector.days.includes(local.isoDay)) return false;
@@ -140,7 +142,8 @@ const ISO_DAYS: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 
 // and this runs once per message.
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-function localTime(zone: string, at: Date): { isoDay: number; minutes: number } {
+/** The ISO weekday (Monday 1) and the minutes past midnight at `at` in `zone`. */
+export function localTime(zone: string, at: Date): { isoDay: number; minutes: number } {
   let format = formatters.get(zone);
   if (!format) {
     format = new Intl.DateTimeFormat('en-US', {

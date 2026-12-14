@@ -17,6 +17,7 @@ const at = (hhmm: string) => new Date(`2026-08-26T${hhmm}:00.000Z`);
 function build(options: {
   state?: Record<string, string>;
   notifications?: Record<string, unknown>;
+  behavior?: Record<string, unknown>;
   lastSeen: string;
   silences?: Silence[];
 }) {
@@ -37,6 +38,9 @@ function build(options: {
               connectivity: {
                 ...BUILTIN_CALCULATORS.connectivity,
                 ...(options.notifications && { notifications: options.notifications }),
+                ...(options.behavior && {
+                  behavior: { ...BUILTIN_CALCULATORS.connectivity.behavior, ...options.behavior },
+                }),
               },
             },
           },
@@ -176,6 +180,46 @@ describe('ConnectivityMonitor reads outages off the stored messages', () => {
         data: {},
       },
     ]);
+  });
+
+  it('announces the start of a silence no run saw open together with its end', async () => {
+    const { monitor } = build({
+      state: { seen: at('10:00').toISOString() },
+      lastSeen: '11:00',
+      silences: [{ begin: at('10:10'), end: at('10:40') }],
+    });
+
+    const result = await monitor.run(at('11:01'));
+
+    expect(result.transitions.map((t) => t.id)).toEqual([
+      `connectivity:start:veh_1::${at('10:10').toISOString()}`,
+      `connectivity:end:veh_1::${at('10:10').toISOString()}`,
+    ]);
+    expect(result.transitions[0]).toEqual({
+      id: `connectivity:start:veh_1::${at('10:10').toISOString()}`,
+      vehicleId: 'veh_1',
+      type: 'connectivity:start',
+      timestamp: at('10:10'),
+      data: {},
+    });
+  });
+
+  it('opens a silence only once it is long enough to be stored, so its end follows', async () => {
+    const quiet = { behavior: { minActiveS: 900, minDurationS: 3600 } };
+    const early = build({
+      ...quiet,
+      state: { seen: at('09:00').toISOString() },
+      lastSeen: '10:00',
+    });
+    await expect(early.monitor.run(at('10:30'))).resolves.toMatchObject({
+      opened: 0,
+      transitions: [],
+    });
+
+    const late = build({ ...quiet, state: { seen: at('09:00').toISOString() }, lastSeen: '10:00' });
+    const result = await late.monitor.run(at('11:00'));
+    expect(result).toMatchObject({ opened: 1 });
+    expect(result.transitions.map((t) => t.type)).toEqual(['connectivity:start']);
   });
 
   it('announces nothing when the calculator asked for nothing', async () => {
