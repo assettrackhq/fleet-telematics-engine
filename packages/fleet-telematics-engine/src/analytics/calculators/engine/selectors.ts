@@ -5,7 +5,7 @@ import type { Selector } from './schema.js';
 
 export interface GeofenceShape {
   id: string;
-  type: 'CIRCLE' | 'POLYGON';
+  type: 'CIRCLE' | 'POLYGON' | 'LINE';
   geometry: unknown;
   centerLat: number | null;
   centerLon: number | null;

@@ -5,7 +5,7 @@
 export interface GeofenceData {
   id: string;
   name: string;
-  type: 'POLYGON' | 'CIRCLE';
+  type: 'POLYGON' | 'CIRCLE' | 'LINE';
   geometry: unknown;
   centerLat: number | null;
   centerLon: number | null;

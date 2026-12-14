@@ -57,6 +57,30 @@ export function isPointInCircle(
   return distance <= radius;
 }
 
+/**
+ * Distance in metres from a point to the nearest point of a GeoJSON
+ * LineString (`[lon, lat]` positions). Each segment is projected in a local
+ * equirectangular frame centred on the point, which is accurate at corridor
+ * widths; a degenerate segment is its endpoint.
+ */
+export function distanceToLine(lat: number, lon: number, line: [number, number][]): number {
+  const R = 6371000;
+  const kx = R * Math.cos(toRad(lat));
+  const x = (p: [number, number]) => toRad(p[0] - lon) * kx;
+  const y = (p: [number, number]) => toRad(p[1] - lat) * R;
+  let best = Number.POSITIVE_INFINITY;
+  for (let i = 1; i < line.length; i++) {
+    const ax = x(line[i - 1]);
+    const ay = y(line[i - 1]);
+    const dx = x(line[i]) - ax;
+    const dy = y(line[i]) - ay;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
 /** The part of a stored geofence that decides containment. */
 export interface GeofenceShape {
   type: string;
@@ -78,7 +102,8 @@ function isPointInRings(lat: number, lon: number, rings: Ring[]): boolean {
 /**
  * Check if a point is inside a geofence: a circle by its radius, a polygon by
  * its GeoJSON rings (`[lon, lat]`, the first the outline and the rest holes),
- * a multi-polygon by any of its polygons. Anything else, or a shape missing its
+ * a multi-polygon by any of its polygons, a line by its GeoJSON LineString and
+ * `radius`, half the corridor's width in metres (round ends). Anything else, or a shape missing its
  * numbers, contains nothing.
  */
 export function isPointInGeofence(lat: number, lon: number, geofence: GeofenceShape): boolean {
@@ -96,6 +121,17 @@ export function isPointInGeofence(lat: number, lon: number, geofence: GeofenceSh
     }
     if (geo.type === 'MultiPolygon' && Array.isArray(geo.coordinates)) {
       return (geo.coordinates as Ring[][]).some((rings) => isPointInRings(lat, lon, rings));
+    }
+  }
+
+  if (geofence.type === 'LINE' && geofence.geometry && geofence.radius != null) {
+    const geo = geofence.geometry as { type?: string; coordinates?: unknown };
+    if (
+      geo.type === 'LineString' &&
+      Array.isArray(geo.coordinates) &&
+      geo.coordinates.length >= 2
+    ) {
+      return distanceToLine(lat, lon, geo.coordinates as Ring) <= geofence.radius;
     }
   }
 

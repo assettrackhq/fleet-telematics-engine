@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPointInGeofence } from '../geometry.js';
+import { distanceToLine, haversineDistance, isPointInGeofence } from '../geometry.js';
 
 const polygon = {
   type: 'POLYGON',
@@ -22,6 +22,21 @@ const polygon = {
 };
 const circle = { type: 'CIRCLE', geometry: null, centerLat: 50, centerLon: 10, radius: 1000 };
 
+// At latitude 50 a metre is 1/111195 of a degree north and 1/71474 of a degree east.
+const north = (m: number) => m / 111195;
+const east = (m: number) => m / 71474;
+const line = (coordinates: [number, number][], radius: number | null = 50) => ({
+  type: 'LINE',
+  geometry: { type: 'LineString', coordinates },
+  centerLat: null,
+  centerLon: null,
+  radius,
+});
+const road = line([
+  [10, 50],
+  [10.01, 50],
+]);
+
 describe('isPointInGeofence', () => {
   it('a circle holds the points within its radius', () => {
     expect(isPointInGeofence(50.001, 10, circle)).toBe(true);
@@ -32,5 +47,54 @@ describe('isPointInGeofence', () => {
     expect(isPointInGeofence(50, 10, { ...circle, radius: null })).toBe(false);
     expect(isPointInGeofence(50, 10, { ...polygon, geometry: null })).toBe(false);
     expect(isPointInGeofence(50, 10, { ...circle, type: 'OTHER' })).toBe(false);
+  });
+
+  it('a line holds the points within half its width of it', () => {
+    expect(isPointInGeofence(50, 10.005, road)).toBe(true);
+    expect(isPointInGeofence(50 + north(40), 10.005, road)).toBe(true);
+    expect(isPointInGeofence(50 - north(49), 10.005, road)).toBe(true);
+    expect(isPointInGeofence(50 + north(60), 10.005, road)).toBe(false);
+  });
+
+  it('a line ends in a round cap around its last position', () => {
+    expect(isPointInGeofence(50, 10.01 + east(40), road)).toBe(true);
+    expect(isPointInGeofence(50, 10.01 + east(60), road)).toBe(false);
+    // 40 m past the end and 40 m aside is 57 m from the endpoint.
+    expect(isPointInGeofence(50 + north(40), 10.01 + east(40), road)).toBe(false);
+    expect(isPointInGeofence(50 + north(30), 10 - east(30), road)).toBe(true);
+  });
+
+  it('a bent line holds points along every segment and not inside the bend', () => {
+    const bend = line([
+      [10, 50],
+      [10.01, 50],
+      [10.01, 50.01],
+    ]);
+    expect(isPointInGeofence(50.005, 10.01 + east(40), bend)).toBe(true);
+    expect(isPointInGeofence(50 - north(40), 10.005, bend)).toBe(true);
+    expect(isPointInGeofence(50.005, 10.005, bend)).toBe(false);
+  });
+
+  it('a degenerate segment is a circle around its point', () => {
+    const dot = line([
+      [10, 50],
+      [10, 50],
+    ]);
+    expect(isPointInGeofence(50 + north(40), 10, dot)).toBe(true);
+    expect(isPointInGeofence(50 + north(60), 10, dot)).toBe(false);
+  });
+
+  it('measures as the circle does', () => {
+    const d = distanceToLine(50.0004, 10.0003, [
+      [10, 50],
+      [10, 50],
+    ]);
+    expect(d).toBeCloseTo(haversineDistance(50.0004, 10.0003, 50, 10), 1);
+  });
+
+  it('a line missing its width or its positions contains nothing', () => {
+    expect(isPointInGeofence(50, 10.005, { ...road, radius: null })).toBe(false);
+    expect(isPointInGeofence(50, 10, line([[10, 50]]))).toBe(false);
+    expect(isPointInGeofence(50, 10, { ...road, geometry: null })).toBe(false);
   });
 });
