@@ -1,5 +1,5 @@
-import type { GeofenceData, GeoJSONPolygon } from '../geofences.js';
-import { isPointInCircle, isPointInPolygon } from '../geometry.js';
+import type { GeofenceData } from '../geofences.js';
+import { isPointInGeofence } from '../geometry.js';
 
 /**
  * State for tracking vehicle position in geofences
@@ -21,25 +21,9 @@ export interface GeofenceState {
   geofences?: GeofenceData[];
 }
 
+/** The same containment the interval engine uses, so both read a zone's holes and parts alike. */
 export function isPointInsideGeofence(lat: number, lon: number, geofence: GeofenceData): boolean {
-  if (geofence.type === 'CIRCLE') {
-    // Null checks, not falsy: a circle on the equator or the prime
-    // meridian reads 0, and 0 is a place. (Radius 0 cannot occur — the
-    // schema floors it at 10 m — but a missing radius still must not match.)
-    if (geofence.centerLat == null || geofence.centerLon == null || geofence.radius == null) {
-      return false;
-    }
-    return isPointInCircle(lat, lon, geofence.centerLat, geofence.centerLon, geofence.radius);
-  }
-
-  if (geofence.type === 'POLYGON' && geofence.geometry) {
-    const geo = geofence.geometry as GeoJSONPolygon;
-    if (geo.type === 'Polygon' && geo.coordinates?.[0]) {
-      return isPointInPolygon(lat, lon, geo.coordinates[0]);
-    }
-  }
-
-  return false;
+  return isPointInGeofence(lat, lon, geofence);
 }
 
 export function isGeofenceActiveNow(geofence: GeofenceData, timestamp: Date): boolean {
