@@ -115,14 +115,13 @@ export class IntervalSweeper {
       }
     }
 
-    // State first, for the same reason the engine writes it first: dying
-    // between the two leaves an open state the next sweep closes again, while
-    // the reverse leaves a duplicate row no backfill can unwrite.
-    if (stateWrites.length > 0) {
-      await this.ctx.states.setBatch(stateWrites);
-    }
+    // Rows before state, as in the engine: dying between the two leaves an
+    // open state the next sweep closes again, and the second write is skipped.
     if (rows.length > 0) {
       await this.ctx.intervals.write(rows);
+    }
+    if (stateWrites.length > 0) {
+      await this.ctx.states.setBatch(stateWrites);
     }
 
     return { vehiclesChecked: ids.length, intervalsWritten: rows.length };

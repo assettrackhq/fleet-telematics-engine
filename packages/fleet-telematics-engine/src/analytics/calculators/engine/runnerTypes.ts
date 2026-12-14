@@ -10,6 +10,11 @@ export interface CalculatorState {
   /** When the condition last held, for merging a gap shorter than `maxInactiveS`. */
   lastActiveAt?: string;
   /**
+   * The last message did not hold the condition, so the time since
+   * `lastActiveAt` is quiet even across a silence, until an active one comes.
+   */
+  inactive?: true;
+  /**
    * The counters so far.
    *
    * In the state rather than in the instance because an interval outlives the

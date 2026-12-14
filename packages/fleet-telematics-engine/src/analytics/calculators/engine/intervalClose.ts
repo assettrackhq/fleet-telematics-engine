@@ -24,6 +24,7 @@ export function closeInterval(
 
   delete state.openedAt;
   delete state.lastActiveAt;
+  delete state.inactive;
   delete state.counters;
 
   const seconds = (end.getTime() - begin.getTime()) / 1000;

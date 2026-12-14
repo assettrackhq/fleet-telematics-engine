@@ -12,6 +12,12 @@ export interface TrackedDevice {
   ident: string | null;
 }
 
+/** A stretch with no message at all, between the two messages around it. */
+export interface Silence {
+  begin: Date;
+  end: Date;
+}
+
 /** The stretch of time one tracker answered for a device. */
 export interface IdentWindow {
   ident: string;
@@ -30,6 +36,12 @@ export interface JobContext extends EngineContext {
   telemetry: {
     latestPositions(idents: string[]): Promise<Map<string, TelemetryRow>>;
     range(ident: string, from: Date, to: Date): Promise<TelemetryRow[]>;
+    /**
+     * For each ident, every gap of at least `atLeastS` seconds between two
+     * consecutive messages, the earlier of them at or after that ident's date,
+     * oldest first. Any message counts, with a valid fix or without.
+     */
+    silences(after: Map<string, Date>, atLeastS: number): Promise<Map<string, Silence[]>>;
   };
   intervals: EngineContext['intervals'] & {
     /**

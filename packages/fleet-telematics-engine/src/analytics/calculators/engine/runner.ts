@@ -91,8 +91,36 @@ export class CalculatorRunner {
     const closed: ClosedInterval[] = [];
     let opened = false;
 
+    // How long the condition has not held. Only meaningful after an inactive
+    // message: a run of active messages with a silence between them is one
+    // run, because the last thing the vehicle said was that the condition
+    // held. After an inactive one the vehicle said it did not, and that holds
+    // until it says otherwise, so a gap that follows counts as quiet. Without
+    // this an ignition-off fix followed by silence and a new drive merged two
+    // trips into one, the silence scored as a straight chord.
+    const quietFor =
+      next.lastActiveAt && (next.openedAt || next.pendingSince)
+        ? (now.getTime() - Date.parse(next.lastActiveAt)) / 1000
+        : 0;
+    const lapsed = quietFor > behavior.maxInactiveS && (!active || next.inactive === true);
+
+    if (lapsed) {
+      if (next.openedAt && next.lastActiveAt) {
+        const interval = this.close(next, new Date(next.lastActiveAt));
+        if (interval) closed.push(interval);
+      }
+      // A pending run that went quiet for longer than an open interval may is
+      // abandoned, and so is what it accumulated: those messages belong to an
+      // interval that never opened.
+      if (next.pendingSince) {
+        delete next.pendingSince;
+        delete next.counters;
+      }
+    }
+
     if (active) {
       next.lastActiveAt = now.toISOString();
+      delete next.inactive;
 
       if (!next.openedAt) {
         next.pendingSince ??= now.toISOString();
@@ -107,19 +135,13 @@ export class CalculatorRunner {
           opened = true;
         }
       }
+    } else if (next.openedAt || next.pendingSince) {
+      // A dip shorter than `maxInactiveS` is tolerated while pending as it is
+      // while open: one slow fix at a junction must not move a trip's start
+      // past it and lose the distance and odometer reading before it.
+      next.inactive = true;
     } else {
-      // The pending run is abandoned, and so is what it accumulated: those
-      // messages belong to an interval that never opened.
-      if (next.pendingSince) delete next.counters;
-      delete next.pendingSince;
-
-      if (next.openedAt && next.lastActiveAt) {
-        const quietFor = (now.getTime() - Date.parse(next.lastActiveAt)) / 1000;
-        if (quietFor > behavior.maxInactiveS) {
-          const interval = this.close(next, new Date(next.lastActiveAt));
-          if (interval) closed.push(interval);
-        }
-      }
+      delete next.inactive;
     }
 
     // Accumulated from the moment the condition first held, not from the moment

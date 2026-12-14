@@ -110,15 +110,16 @@ export function createPipeline({ repos, telemetry, fanout, bus, log }: PipelineD
       new Map([...scoring].map(([id, resolved]) => [id, resolved.config]))
     );
 
-    // Events first: they are idempotent, so a retry after a failed state write repeats nothing.
+    // Events and trip intervals before state: both are idempotent, so a retry after a failed state
+    // write repeats nothing, where state first would lose them for good.
     const idents = new Map([...byDevice.keys()].map((device) => [device.id, device.ident]));
     const stored = await repos.events.insertMany(
       events.map((event) => eventToNew(event, tenantId, event.vehicleId)),
       (id) => idents.get(id) ?? ''
     );
     await fanout.events(tenantId, stored);
-    await repos.states.setBatch(stateUpdates);
     await ctx.intervals.write(events.flatMap((event) => tripInterval(event, tenantId) ?? []));
+    await repos.states.setBatch(stateUpdates);
 
     await new IntervalEngine(ctx).process(
       [...byDevice].map(([device, messages]) => ({

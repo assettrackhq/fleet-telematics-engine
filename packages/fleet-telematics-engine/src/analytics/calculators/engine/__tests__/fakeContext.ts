@@ -49,6 +49,7 @@ export function fakeJobContext(overrides: Partial<JobContext> = {}) {
     telemetry: {
       latestPositions: async () => new Map(),
       range: async () => [],
+      silences: async () => new Map(),
     },
     ...overrides,
   };

@@ -121,17 +121,17 @@ export class IntervalEngine {
       });
     }
 
-    // State first: an interval written twice is worse than one written late.
-    // If the process dies between these, the state says the interval is still
-    // open and the next message closes it again — a duplicate. State first
-    // means it says closed, and the row is simply missing, which the backfill
-    // job can repair and a duplicate cannot.
-    if (stateWrites.length > 0) {
-      await this.ctx.states.setBatch(stateWrites);
-    }
-
+    // Rows before state. If the process dies between the two, the state still
+    // says open and the next run closes the same interval again, which
+    // `intervals.write` skips on (device, type, partition, begin). The other
+    // order loses the row for good: the state already says closed, so nothing
+    // ever closes it again.
     if (rows.length > 0) {
       await this.ctx.intervals.write(rows);
+    }
+
+    if (stateWrites.length > 0) {
+      await this.ctx.states.setBatch(stateWrites);
     }
 
     return { intervalsWritten: rows.length, transitions };
