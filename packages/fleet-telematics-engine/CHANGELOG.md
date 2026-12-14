@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- A geofence may be a `LINE`: its `geometry` is a GeoJSON LineString and its `radius` is half the
+  corridor's width in metres. A point is inside within `radius` of the line, ends included, so the
+  corridor has round caps. A line without a radius or with fewer than two positions contains nothing.
+
 ## 0.7.0
 
 - A measurement sensor definition takes `extend: true` to continue its calibration curve past both
