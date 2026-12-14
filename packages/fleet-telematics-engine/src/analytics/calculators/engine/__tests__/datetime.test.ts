@@ -53,6 +53,11 @@ describe('datetime selector', () => {
     expect(active(night, '2026-06-01T06:30:00Z')).toBe(false);
   });
 
+  it('holds no message whose time cannot be read', () => {
+    expect(active(selectors({}), 'not a time')).toBe(false);
+    expect(active(office, 'not a time')).toBe(false);
+  });
+
   it('refuses a zone Intl does not know', () => {
     expect(() => selectors({ zone: 'Mars/Olympus' })).toThrow();
     expect(() => selectors({ zone: '' })).toThrow();

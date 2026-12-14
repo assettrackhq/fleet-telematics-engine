@@ -18,7 +18,10 @@ export interface GeofenceData {
   alertMaxDwell: number | null;
   activeStartTime: string | null;
   activeEndTime: string | null;
+  /** Days the zone is watched, 0 for Sunday, in `timeZone`. */
   activeDays: number[];
+  /** The IANA zone `activeDays` and the active hours are read in; UTC when absent. */
+  timeZone?: string | null;
   applyToAll: boolean;
 }
 

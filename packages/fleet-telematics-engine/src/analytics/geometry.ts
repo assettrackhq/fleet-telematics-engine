@@ -66,7 +66,9 @@ export function isPointInCircle(
 export function distanceToLine(lat: number, lon: number, line: [number, number][]): number {
   const R = 6371000;
   const kx = R * Math.cos(toRad(lat));
-  const x = (p: [number, number]) => toRad(p[0] - lon) * kx;
+  // The longitude difference is taken the short way round, so a point just
+  // east of 180° measures against a vertex just west of it as a few metres.
+  const x = (p: [number, number]) => toRad(((((p[0] - lon) % 360) + 540) % 360) - 180) * kx;
   const y = (p: [number, number]) => toRad(p[1] - lat) * R;
   let best = Number.POSITIVE_INFINITY;
   for (let i = 1; i < line.length; i++) {

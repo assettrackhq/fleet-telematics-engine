@@ -92,6 +92,18 @@ describe('isPointInGeofence', () => {
     expect(d).toBeCloseTo(haversineDistance(50.0004, 10.0003, 50, 10), 1);
   });
 
+  it('measures across 180° the short way round', () => {
+    const dateline = line([
+      [179.9999, 0],
+      [179.9999, 0.001],
+    ]);
+    // 0.0002° of longitude at the equator is about 22 m.
+    expect(isPointInGeofence(0.0005, -179.9999, dateline)).toBe(true);
+    expect(
+      distanceToLine(0.0005, -179.9999, dateline.geometry.coordinates as [number, number][])
+    ).toBeCloseTo(22.2, 0);
+  });
+
   it('a line missing its width or its positions contains nothing', () => {
     expect(isPointInGeofence(50, 10.005, { ...road, radius: null })).toBe(false);
     expect(isPointInGeofence(50, 10, line([[10, 50]]))).toBe(false);
