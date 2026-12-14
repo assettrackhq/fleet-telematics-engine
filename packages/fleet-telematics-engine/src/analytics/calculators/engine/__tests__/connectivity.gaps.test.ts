@@ -16,6 +16,7 @@ const at = (hhmm: string) => new Date(`2026-08-26T${hhmm}:00.000Z`);
 
 function build(options: {
   state?: Record<string, string>;
+  notifications?: Record<string, unknown>;
   lastSeen: string;
   silences?: Silence[];
 }) {
@@ -29,12 +30,25 @@ function build(options: {
     },
     profiles: async () =>
       new Map([
-        [VEHICLE.deviceId, { config: { connectivity: BUILTIN_CALCULATORS.connectivity } }],
+        [
+          VEHICLE.deviceId,
+          {
+            config: {
+              connectivity: {
+                ...BUILTIN_CALCULATORS.connectivity,
+                ...(options.notifications && { notifications: options.notifications }),
+              },
+            },
+          },
+        ],
       ]) as never,
     telemetry: {
       latestPositions: async () =>
         new Map([
-          ['dev-1', { ident: 'dev-1', timestamp: at(options.lastSeen).toISOString() }],
+          [
+            'dev-1',
+            { ident: 'dev-1', timestamp: at(options.lastSeen).toISOString(), lat: 59.3, lon: 18.1 },
+          ],
         ]) as never,
       range: async () => [],
       silences: async (after, atLeastS) => {
@@ -107,7 +121,7 @@ describe('ConnectivityMonitor reads outages off the stored messages', () => {
       lastSeen: '10:00',
     });
 
-    await expect(monitor.run(at('10:30'))).resolves.toEqual({ opened: 1, closed: 0 });
+    await expect(monitor.run(at('10:30'))).resolves.toMatchObject({ opened: 1, closed: 0 });
     expect(state()).toEqual({ since: at('10:00').toISOString(), seen: at('10:00').toISOString() });
   });
 
@@ -115,7 +129,11 @@ describe('ConnectivityMonitor reads outages off the stored messages', () => {
     const since = at('10:00').toISOString();
     const { monitor, asked } = build({ state: { since, seen: since }, lastSeen: '10:00' });
 
-    await expect(monitor.run(at('10:45'))).resolves.toEqual({ opened: 0, closed: 0 });
+    await expect(monitor.run(at('10:45'))).resolves.toEqual({
+      opened: 0,
+      closed: 0,
+      transitions: [],
+    });
     expect(asked).toEqual([]);
   });
 
@@ -129,5 +147,49 @@ describe('ConnectivityMonitor reads outages off the stored messages', () => {
     await monitor.run(at('10:41'));
 
     expect(calls).toEqual(['rows', 'state']);
+  });
+
+  it('announces a silence it opens and one it closes, with the ids the engine would give them', async () => {
+    const { monitor } = build({
+      state: { since: at('09:00').toISOString() },
+      lastSeen: '10:00',
+      silences: [{ begin: at('09:00'), end: at('09:40') }],
+    });
+
+    const result = await monitor.run(at('10:30'));
+
+    expect(result.transitions).toEqual([
+      {
+        id: `connectivity:end:veh_1::${at('09:00').toISOString()}`,
+        vehicleId: 'veh_1',
+        type: 'connectivity:end',
+        timestamp: at('09:40'),
+        data: { duration: 2400 },
+      },
+      {
+        id: `connectivity:start:veh_1::${at('10:00').toISOString()}`,
+        vehicleId: 'veh_1',
+        type: 'connectivity:start',
+        timestamp: at('10:00'),
+        lat: 59.3,
+        lon: 18.1,
+        data: {},
+      },
+    ]);
+  });
+
+  it('announces nothing when the calculator asked for nothing', async () => {
+    const { monitor } = build({
+      state: { since: at('09:00').toISOString() },
+      lastSeen: '10:00',
+      silences: [{ begin: at('09:00'), end: at('09:40') }],
+      notifications: { onStart: null, onEnd: null },
+    });
+
+    await expect(monitor.run(at('10:30'))).resolves.toEqual({
+      opened: 1,
+      closed: 1,
+      transitions: [],
+    });
   });
 });

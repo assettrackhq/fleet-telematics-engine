@@ -20,6 +20,16 @@ export type { Scoring } from './schemaScoring.js';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** What Intl accepts is what the selector can read hours in. */
+function isTimeZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Every message where this holds is in the active state. Selectors AND together. */
 const selectorSchema = z.discriminatedUnion('type', [
   z.object({
@@ -45,6 +55,8 @@ const selectorSchema = z.discriminatedUnion('type', [
     days: z.array(z.number().int().min(1).max(7)).max(7).default([]),
     from: z.string().regex(TIME).optional(),
     to: z.string().regex(TIME).optional(),
+    /** IANA zone `days`, `from` and `to` are read in. */
+    zone: z.string().refine(isTimeZone, 'Unknown time zone').default('UTC'),
   }),
   z.object({
     type: z.literal('activity'),

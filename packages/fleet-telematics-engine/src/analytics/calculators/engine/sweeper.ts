@@ -4,6 +4,7 @@ import { driverAt } from './drivers.js';
 import { type PartitionedState, prune } from './partitions.js';
 import { CalculatorRunner } from './runner.js';
 import { type Calculator, calculatorSchema } from './schema.js';
+import type { IntervalTransition } from './types.js';
 
 /** Same TTL the engine writes with: a swept state stays alive like a fed one. */
 const STATE_TTL_SECONDS = 36 * 60 * 60;
@@ -11,6 +12,8 @@ const STATE_TTL_SECONDS = 36 * 60 * 60;
 export interface SweepResult {
   vehiclesChecked: number;
   intervalsWritten: number;
+  /** The `:end` of each closed interval whose calculator asked, as the engine announces one. */
+  transitions: IntervalTransition[];
 }
 
 /**
@@ -29,7 +32,7 @@ export class IntervalSweeper {
 
   async sweep(now = new Date()): Promise<SweepResult> {
     const vehicles = await this.ctx.devices.tracked();
-    if (vehicles.length === 0) return { vehiclesChecked: 0, intervalsWritten: 0 };
+    if (vehicles.length === 0) return { vehiclesChecked: 0, intervalsWritten: 0, transitions: [] };
 
     const ids = vehicles.map((v) => v.deviceId);
     const tenantOf = new Map(vehicles.map((v) => [v.deviceId, v.tenantId]));
@@ -43,7 +46,8 @@ export class IntervalSweeper {
       runnersByVehicle.set(id, runners);
       for (const runner of runners) slugs.add(runner.slug);
     }
-    if (runnersByVehicle.size === 0) return { vehiclesChecked: ids.length, intervalsWritten: 0 };
+    if (runnersByVehicle.size === 0)
+      return { vehiclesChecked: ids.length, intervalsWritten: 0, transitions: [] };
 
     const statesByVehicle = await this.ctx.states.getBatch<PartitionedState>(
       [...slugs].map((slug) => `interval:${slug}`),
@@ -52,6 +56,7 @@ export class IntervalSweeper {
 
     const rows: IntervalRecord[] = [];
     const stateWrites: StateWrite[] = [];
+    const transitions: IntervalTransition[] = [];
 
     for (const [vehicleId, runners] of runnersByVehicle) {
       const states = statesByVehicle.get(vehicleId);
@@ -91,6 +96,17 @@ export class IntervalSweeper {
             partition,
             metrics: interval.metrics,
           });
+
+          // Same id stepping gives the end, so an engine pass that closed it too dedupes.
+          if (runner.notifiesOnEnd) {
+            transitions.push({
+              id: `${interval.slug}:end:${vehicleId}:${partition}:${interval.begin.toISOString()}`,
+              vehicleId,
+              type: `${interval.slug}:end`,
+              timestamp: interval.end,
+              data: interval.metrics,
+            });
+          }
         }
 
         if (touched) {
@@ -124,7 +140,7 @@ export class IntervalSweeper {
       await this.ctx.states.setBatch(stateWrites);
     }
 
-    return { vehiclesChecked: ids.length, intervalsWritten: rows.length };
+    return { vehiclesChecked: ids.length, intervalsWritten: rows.length, transitions };
   }
 
   private runnersFor(profile: unknown): CalculatorRunner[] {

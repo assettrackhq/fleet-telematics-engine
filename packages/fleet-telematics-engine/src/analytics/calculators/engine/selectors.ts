@@ -114,30 +114,49 @@ export class CompiledSelectors {
 }
 
 /**
- * A weekday-and-hours window, in UTC.
- *
- * note: UTC, not the fleet's timezone. "Working hours" means local hours to
- * everyone who writes it, so this is wrong for any operator not on UTC — the
- * fix is a timezone on the organisation, which `UserPreferences.timezone`
- * already has per user and the organisation does not. Worth doing before this
- * selector is offered in a UI.
+ * A weekday-and-hours window, read in the selector's zone, so "08:00" is the
+ * fleet's 08:00 on both sides of a DST change.
  */
 function withinSchedule(selector: Extract<Selector, { type: 'datetime' }>, at: Date): boolean {
-  if (selector.days.length > 0) {
-    // getUTCDay is 0 for Sunday; ISO weekdays put Sunday last.
-    const isoDay = at.getUTCDay() === 0 ? 7 : at.getUTCDay();
-    if (!selector.days.includes(isoDay)) return false;
-  }
+  const local = localTime(selector.zone, at);
+
+  if (selector.days.length > 0 && !selector.days.includes(local.isoDay)) return false;
 
   if (!selector.from && !selector.to) return true;
 
-  const minutes = at.getUTCHours() * 60 + at.getUTCMinutes();
   const from = selector.from ? toMinutes(selector.from) : 0;
   const to = selector.to ? toMinutes(selector.to) : 24 * 60;
 
   // A window that wraps midnight — 22:00 to 06:00 — is two ranges, and the
   // night shift is exactly the case somebody writes this selector for.
-  return from <= to ? minutes >= from && minutes < to : minutes >= from || minutes < to;
+  return from <= to
+    ? local.minutes >= from && local.minutes < to
+    : local.minutes >= from || local.minutes < to;
+}
+
+const ISO_DAYS: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+
+// One formatter per zone: building one costs far more than formatting with it,
+// and this runs once per message.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function localTime(zone: string, at: Date): { isoDay: number; minutes: number } {
+  let format = formatters.get(zone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    formatters.set(zone, format);
+  }
+  const parts = Object.fromEntries(format.formatToParts(at).map((p) => [p.type, p.value]));
+  return {
+    isoDay: ISO_DAYS[parts.weekday] ?? 0,
+    minutes: Number(parts.hour) * 60 + Number(parts.minute),
+  };
 }
 
 function toMinutes(time: string): number {
