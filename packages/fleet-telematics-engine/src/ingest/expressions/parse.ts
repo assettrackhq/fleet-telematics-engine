@@ -53,9 +53,22 @@ const LITERALS: Record<string, number | boolean | null> = {
  * An AST is also what makes the language safe: nothing here can reach a
  * function the evaluator was not handed.
  */
+/**
+ * `a || b ?? c` reads as either grouping and the two answer differently when
+ * `a` and `b` are both falsy, so, as in JavaScript, it needs parentheses.
+ */
+function mixesNullish(operator: string, side: Node, grouped: WeakSet<Node>): boolean {
+  if (side.kind !== 'binary' || grouped.has(side)) return false;
+  const logical = (op: string) => op === '||' || op === '&&';
+  return (
+    (operator === '??' && logical(side.operator)) || (logical(operator) && side.operator === '??')
+  );
+}
+
 export function parseExpression(input: string): Node {
   const tokens = tokenize(input);
   let position = 0;
+  const grouped = new WeakSet<Node>();
 
   const peek = (): Token => tokens[position];
   const next = (): Token => tokens[position++];
@@ -119,6 +132,7 @@ export function parseExpression(input: string): Node {
         if (token.value === '(') {
           const inner = parseBinary(0);
           expect(')');
+          grouped.add(inner);
           return inner;
         }
         if (token.value === '[') {
@@ -171,6 +185,9 @@ export function parseExpression(input: string): Node {
       // Left-associative: `a - b - c` is `(a - b) - c`, so the right side stops
       // at anything binding no tighter than this operator.
       const right = parseBinary(precedence + 1);
+      if (mixesNullish(operator, left, grouped) || mixesNullish(operator, right, grouped)) {
+        throw new ExpressionError('Wrap ?? in parentheses when it meets || or &&', token.at);
+      }
       left = { kind: 'binary', operator, left, right };
     }
 

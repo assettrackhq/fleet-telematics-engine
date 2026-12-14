@@ -141,7 +141,11 @@ const natural = (value: Value | undefined): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0;
 
 /** Always non-negative, so a negative integer reads as its two's complement bits. */
-const mod = (a: number, b: number): number => ((a % b) + b) % b;
+// Not `((a % b) + b) % b`: at b = 2^53 the sum leaves the integers a double holds.
+const mod = (a: number, b: number): number => {
+  const r = a % b;
+  return r < 0 ? r + b : r;
+};
 
 function trim(text: Value, chars: Value | undefined, side: 'start' | 'end'): Value {
   if (typeof text !== 'string') return null;

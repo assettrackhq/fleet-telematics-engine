@@ -66,6 +66,21 @@ describe('measurement', () => {
     expect(tank(200)).toBe(0);
     expect(tank(9000)).toBe(80);
   });
+
+  it('extends a curve past its ends when the definition says so', () => {
+    const definitions = define({
+      tank: {
+        type: 'measurement',
+        sources: ['fuel_v'],
+        extend: true,
+        calibration: [
+          { raw: 1000, value: 0 },
+          { raw: 2000, value: 80 },
+        ],
+      },
+    });
+    expect(sensorReader(message({ fuel_v: 2500 }), definitions).read('tank')).toBe(120);
+  });
 });
 
 describe('digital', () => {

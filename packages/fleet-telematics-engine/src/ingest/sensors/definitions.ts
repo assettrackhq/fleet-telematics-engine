@@ -66,10 +66,12 @@ const sensorDefinitionSchema = z.discriminatedUnion('type', [
     /**
      * Piecewise-linear curve, the same shape the fuel calibration already uses.
      * Points are sorted on load; between two of them the reading interpolates,
-     * outside the ends it clamps rather than extrapolating — a tank sensor
+     * outside the ends it clamps unless `extend` is set — a tank sensor
      * reading below its lowest calibrated point is at the bottom, not negative.
      */
     calibration: z.array(calibrationPoint).max(64).optional(),
+    /** Continue the end segments instead of clamping; see `calibrate`. */
+    extend: z.boolean().default(false),
     ...checks,
   }),
   z.object({

@@ -101,7 +101,9 @@ function readDefinition(
       const value = Number(raw);
       if (!Number.isFinite(value)) return null;
       const scaled = value * definition.scale + definition.offset;
-      return definition.calibration?.length ? calibrate(scaled, definition.calibration) : scaled;
+      return definition.calibration?.length
+        ? calibrate(scaled, definition.calibration, { extend: definition.extend })
+        : scaled;
     }
 
     case 'digital': {

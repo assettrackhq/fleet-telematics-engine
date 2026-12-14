@@ -119,6 +119,15 @@ describe('sensor formulas', () => {
     expect(map('ain.1 ?? 1 + 2')).toBe(3);
   });
 
+  it('needs parentheses where ?? meets || or &&', () => {
+    for (const source of ['$a || $b ?? 7', '$a ?? $b && $c', '$a && $b ?? $c ?? 1']) {
+      expect(() => compile(source)).toThrow(/Wrap \?\? in parentheses/);
+    }
+    expect(run('($a || $b) ?? 7')).toBe(false);
+    expect(run('$a || ($b ?? 7)')).toBe(true);
+    expect(run('$a ?? $b ?? 3')).toBe(3);
+  });
+
   it('reads bits counted from 1, and signed integers', () => {
     expect([
       map('bit(x, 1)', { x: 5 }),
@@ -189,6 +198,13 @@ describe('sensor formulas, edge cases', () => {
     expect(map('signed(x, 40)', { x: 2 ** 40 - 1 })).toBe(-1);
     expect(map('signed(x, 40)', { x: 2 ** 39 })).toBe(-(2 ** 39));
     expect(map('signed(x, 40)', { x: 2 ** 39 - 1 })).toBe(2 ** 39 - 1);
+  });
+
+  it('keeps every bit at the full width of 53', () => {
+    expect(map('bits(x, 1, 53)', { x: 2 ** 53 - 1 })).toBe(2 ** 53 - 1);
+    expect(map('bits(x, 1, 53)', { x: 2 ** 52 + 1 })).toBe(2 ** 52 + 1);
+    expect(map('signed(x, 53)', { x: 2 ** 52 + 1 })).toBe(-(2 ** 52) + 1);
+    expect(map('signed(x, 53)', { x: -5 })).toBe(-5);
   });
 
   it('refuses an unknown function in a branch that would never run', () => {
