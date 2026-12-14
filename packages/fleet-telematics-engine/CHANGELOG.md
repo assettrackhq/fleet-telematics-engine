@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0
+
+- `IntervalSweeper.sweep` returns `transitions`: the `:end` of every interval it closes whose
+  calculator has `notifications.onEnd`, with the id, timestamp and data the engine gives the same
+  end. `ConnectivityMonitor.run` returns the `:start` of each silence it opens and the `:end` of each
+  it closes, under the same rule. An interval closed by a timer now reaches the alert pipeline.
+  The existing counts stay.
+- A `datetime` selector takes `zone`, an IANA time zone, `UTC` by default. `days`, `from` and `to`
+  are read in it, across DST changes. A zone `Intl` does not know is refused when it is saved.
+
 ## 0.9.0
 
 - A geofence may be a `LINE`: its `geometry` is a GeoJSON LineString and its `radius` is half the

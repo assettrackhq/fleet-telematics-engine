@@ -2,6 +2,7 @@ import { toIsoUtc } from '../../../store/index.js';
 import type { IntervalRecord, StateWrite } from '../../context.js';
 import type { JobContext, Silence } from '../../jobContext.js';
 import { calculatorSchema } from './schema.js';
+import type { IntervalTransition } from './types.js';
 
 const SLUG = 'connectivity';
 // Own key, not `interval:connectivity`: the IntervalEngine reads and writes
@@ -19,6 +20,11 @@ interface ConnectivityState {
 export interface ConnectivityResult {
   opened: number;
   closed: number;
+  /**
+   * The `:start` of each silence opened and the `:end` of each closed, when the
+   * calculator asked, with the ids stepping would give the same interval.
+   */
+  transitions: IntervalTransition[];
 }
 
 /**
@@ -41,7 +47,7 @@ export class ConnectivityMonitor {
 
   async run(now = new Date()): Promise<ConnectivityResult> {
     const vehicles = await this.ctx.devices.tracked();
-    if (vehicles.length === 0) return { opened: 0, closed: 0 };
+    if (vehicles.length === 0) return { opened: 0, closed: 0, transitions: [] };
 
     const profiles = await this.ctx.profiles(
       'calculators',
@@ -83,6 +89,7 @@ export class ConnectivityMonitor {
         ident: vehicle.ident,
         calculator: parsed.data,
         lastSeen,
+        position,
         state,
         seen: seen ? new Date(seen) : null,
       });
@@ -102,9 +109,10 @@ export class ConnectivityMonitor {
 
     const rows: IntervalRecord[] = [];
     const writes: StateWrite[] = [];
+    const transitions: IntervalTransition[] = [];
     let opened = 0;
 
-    for (const { vehicle, ident, calculator, lastSeen, state, seen } of watched) {
+    for (const { vehicle, ident, calculator, lastSeen, position, state, seen } of watched) {
       const threshold = calculator.behavior.minActiveS;
       const least = Math.max(threshold, calculator.behavior.minDurationS);
 
@@ -123,6 +131,16 @@ export class ConnectivityMonitor {
           end: silence.end,
           metrics: { duration: seconds },
         });
+        // Unpartitioned, so the partition between the colons is empty, as in stepping.
+        if (calculator.notifications.onEnd !== null) {
+          transitions.push({
+            id: `${SLUG}:end:${vehicle.deviceId}::${silence.begin.toISOString()}`,
+            vehicleId: vehicle.deviceId,
+            type: `${SLUG}:end`,
+            timestamp: silence.end,
+            data: { duration: seconds },
+          });
+        }
       }
 
       const last = lastSeen.toISOString();
@@ -130,7 +148,20 @@ export class ConnectivityMonitor {
       // Backdated to the last message, not to the moment this timer noticed:
       // the silence began when the device stopped, and a report that says
       // otherwise is off by however long the timer's period is.
-      if (silent && state.since !== last) opened += 1;
+      if (silent && state.since !== last) {
+        opened += 1;
+        if (calculator.notifications.onStart !== null) {
+          transitions.push({
+            id: `${SLUG}:start:${vehicle.deviceId}::${last}`,
+            vehicleId: vehicle.deviceId,
+            type: `${SLUG}:start`,
+            timestamp: lastSeen,
+            lat: position?.lat ?? null,
+            lon: position?.lon ?? null,
+            data: {},
+          });
+        }
+      }
 
       const next: ConnectivityState = silent ? { since: last, seen: last } : { seen: last };
       if (next.since !== state.since || next.seen !== state.seen) {
@@ -143,6 +174,6 @@ export class ConnectivityMonitor {
     if (rows.length > 0) await this.ctx.intervals.write(rows);
     if (writes.length > 0) await this.ctx.states.setBatch(writes);
 
-    return { opened, closed: rows.length };
+    return { opened, closed: rows.length, transitions };
   }
 }

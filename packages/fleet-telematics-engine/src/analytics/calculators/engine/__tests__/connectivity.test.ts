@@ -42,7 +42,7 @@ describe('ConnectivityMonitor', () => {
   ])('opens a silence from a last message %s', async (_, timestamp) => {
     const { monitor, setStatesBatch } = build(timestamp);
 
-    await expect(monitor.run(NOW)).resolves.toEqual({ opened: 1, closed: 0 });
+    await expect(monitor.run(NOW)).resolves.toMatchObject({ opened: 1, closed: 0 });
     expect(setStatesBatch).toHaveBeenCalledWith([
       expect.objectContaining({
         state: { since: '2026-08-26T10:00:00.000Z', seen: '2026-08-26T10:00:00.000Z' },

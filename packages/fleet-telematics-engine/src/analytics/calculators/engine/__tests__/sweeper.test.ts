@@ -60,7 +60,7 @@ describe('IntervalSweeper', () => {
 
     const result = await new IntervalSweeper(ctx).sweep(NOW);
 
-    expect(result).toEqual({ vehiclesChecked: 1, intervalsWritten: 1 });
+    expect(result).toEqual({ vehiclesChecked: 1, intervalsWritten: 1, transitions: [] });
     expect(write).toHaveBeenCalledTimes(1);
     const rows = write.mock.calls[0]?.[0] as IntervalRecord[];
     expect(rows[0].begin.toISOString()).toBe(TWO_HOURS_AGO);
@@ -90,7 +90,7 @@ describe('IntervalSweeper', () => {
 
     const result = await new IntervalSweeper(ctx).sweep(NOW);
 
-    expect(result).toEqual({ vehiclesChecked: 1, intervalsWritten: 0 });
+    expect(result).toEqual({ vehiclesChecked: 1, intervalsWritten: 0, transitions: [] });
     expect(write).not.toHaveBeenCalled();
     expect(setBatch).not.toHaveBeenCalled();
   });
@@ -108,5 +108,47 @@ describe('IntervalSweeper', () => {
     expect(result.intervalsWritten).toBe(0);
     expect(write).not.toHaveBeenCalled();
     expect(setBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces the end of an interval it closes when the calculator asked, as the engine would', async () => {
+    const { ctx } = setup({
+      '': { openedAt: TWO_HOURS_AGO, lastActiveAt: TWO_HOURS_AGO },
+    });
+    profile.current = new Map([
+      ['veh_1', { config: { trip: calculator({ notifications: { onStart: null, onEnd: {} } }) } }],
+    ]);
+
+    const result = await new IntervalSweeper(ctx).sweep(NOW);
+
+    expect(result.transitions).toEqual([
+      {
+        id: `trip:end:veh_1::${TWO_HOURS_AGO}`,
+        vehicleId: 'veh_1',
+        type: 'trip:end',
+        timestamp: new Date(TWO_HOURS_AGO),
+        data: { duration: 0 },
+      },
+    ]);
+  });
+
+  it('announces nothing for an interval dropped below minDurationS', async () => {
+    const { ctx } = setup({
+      '': { openedAt: TWO_HOURS_AGO, lastActiveAt: TWO_HOURS_AGO },
+    });
+    profile.current = new Map([
+      [
+        'veh_1',
+        {
+          config: {
+            trip: calculator({
+              behavior: { minDurationS: 3600 },
+              notifications: { onStart: null, onEnd: {} },
+            }),
+          },
+        },
+      ],
+    ]);
+
+    expect((await new IntervalSweeper(ctx).sweep(NOW)).transitions).toEqual([]);
   });
 });
