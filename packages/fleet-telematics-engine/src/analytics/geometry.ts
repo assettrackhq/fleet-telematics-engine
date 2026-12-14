@@ -66,9 +66,19 @@ export interface GeofenceShape {
   radius: number | null;
 }
 
+type Ring = [number, number][];
+
+/** Inside a GeoJSON polygon: within its outer ring and in none of its holes. */
+function isPointInRings(lat: number, lon: number, rings: Ring[]): boolean {
+  const [outer, ...holes] = rings;
+  if (!outer || !isPointInPolygon(lat, lon, outer)) return false;
+  return !holes.some((hole) => isPointInPolygon(lat, lon, hole));
+}
+
 /**
  * Check if a point is inside a geofence: a circle by its radius, a polygon by
- * its GeoJSON ring (`[lon, lat]`). Anything else, or a shape missing its
+ * its GeoJSON rings (`[lon, lat]`, the first the outline and the rest holes),
+ * a multi-polygon by any of its polygons. Anything else, or a shape missing its
  * numbers, contains nothing.
  */
 export function isPointInGeofence(lat: number, lon: number, geofence: GeofenceShape): boolean {
@@ -80,9 +90,12 @@ export function isPointInGeofence(lat: number, lon: number, geofence: GeofenceSh
   }
 
   if (geofence.type === 'POLYGON' && geofence.geometry) {
-    const geo = geofence.geometry as { type?: string; coordinates?: [number, number][][] };
-    if (geo.type === 'Polygon' && geo.coordinates?.[0]) {
-      return isPointInPolygon(lat, lon, geo.coordinates[0]);
+    const geo = geofence.geometry as { type?: string; coordinates?: unknown };
+    if (geo.type === 'Polygon' && Array.isArray(geo.coordinates)) {
+      return isPointInRings(lat, lon, geo.coordinates as Ring[]);
+    }
+    if (geo.type === 'MultiPolygon' && Array.isArray(geo.coordinates)) {
+      return (geo.coordinates as Ring[][]).some((rings) => isPointInRings(lat, lon, rings));
     }
   }
 
