@@ -23,6 +23,10 @@ export interface CounterSnapshot {
   values: Record<string, number>;
   sums: Record<string, { total: number; count: number }>;
   route: Array<[number, number]>;
+  /** Every how many positions one is kept on the route; doubles each time the cap is hit. */
+  routeStride: number;
+  /** Positions offered to the route so far, kept or not. */
+  routeSeen: number;
   distanceMetres: number;
   last: { lat: number; lon: number } | null;
   begin: string | null;
@@ -33,6 +37,8 @@ export class CounterAccumulator {
   private values = new Map<string, number>();
   private sums = new Map<string, { total: number; count: number }>();
   private route: Array<[number, number]> = [];
+  private routeStride = 1;
+  private routeSeen = 0;
   private distanceMetres = 0;
   private last: { lat: number; lon: number } | null = null;
   private begin: Date | null = null;
@@ -55,6 +61,8 @@ export class CounterAccumulator {
       values: Object.fromEntries(this.values),
       sums: Object.fromEntries(this.sums),
       route: this.route,
+      routeStride: this.routeStride,
+      routeSeen: this.routeSeen,
       distanceMetres: this.distanceMetres,
       last: this.last,
       begin: this.begin?.toISOString() ?? null,
@@ -69,6 +77,8 @@ export class CounterAccumulator {
     accumulator.values = new Map(Object.entries(snapshot.values ?? {}));
     accumulator.sums = new Map(Object.entries(snapshot.sums ?? {}));
     accumulator.route = snapshot.route ?? [];
+    accumulator.routeStride = snapshot.routeStride ?? 1;
+    accumulator.routeSeen = snapshot.routeSeen ?? accumulator.route.length;
     accumulator.distanceMetres = snapshot.distanceMetres ?? 0;
     accumulator.last = snapshot.last ?? null;
     accumulator.begin = snapshot.begin ? new Date(snapshot.begin) : null;
@@ -138,12 +148,7 @@ export class CounterAccumulator {
         );
       }
       this.last = { lat: message.lat, lon: message.lon };
-      // Capped: a route counter on a calculator that stays open for days would
-      // otherwise grow the Redis state without bound. Past the cap the polyline
-      // stops gaining detail rather than the interval failing to close.
-      if (this.wants('route') && this.route.length < MAX_ROUTE_POINTS) {
-        this.route.push([message.lat, message.lon]);
-      }
+      if (this.wants('route')) this.keepOnRoute(message.lat, message.lon);
     }
   }
 
@@ -164,11 +169,35 @@ export class CounterAccumulator {
         out[counter.as] = Math.round(this.distanceMetres) / 1000;
       }
       if (counter.type === 'route') {
-        out[counter.as] = encodePolyline(this.route);
+        const tail = this.route.at(-1);
+        const ends =
+          this.last && (!tail || tail[0] !== this.last.lat || tail[1] !== this.last.lon)
+            ? [...this.route, [this.last.lat, this.last.lon] as [number, number]]
+            : this.route;
+        out[counter.as] = encodePolyline(ends);
       }
     }
 
     return out;
+  }
+
+  /**
+   * Capped: a route counter on a calculator that stays open for days would
+   * otherwise grow the Redis state without bound. At the cap every second
+   * point is dropped and the stride doubles, so a long interval keeps its
+   * whole shape at a coarser grain instead of a line that stops where the
+   * cap was reached. The last position is added back in `result`.
+   */
+  private keepOnRoute(lat: number, lon: number): void {
+    const index = this.routeSeen;
+    this.routeSeen += 1;
+    if (index % this.routeStride !== 0) return;
+
+    this.route.push([lat, lon]);
+    if (this.route.length > MAX_ROUTE_POINTS) {
+      this.route = this.route.filter((_, i) => i % 2 === 0);
+      this.routeStride *= 2;
+    }
   }
 
   private wants(type: Counter['type']): boolean {

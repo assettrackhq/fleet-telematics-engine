@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import type { Silence } from '../../../jobContext.js';
+import { BUILTIN_CALCULATORS } from '../builtins.js';
+import { ConnectivityMonitor } from '../connectivity.js';
+import { fakeJobContext } from './fakeContext.js';
+
+/**
+ * An outage is the stretch between two stored messages, so it ends at the
+ * first message after the silence and is found even when the monitor did not
+ * run while it lasted. The built-in threshold is 900 s.
+ */
+
+const VEHICLE = { deviceId: 'veh_1', tenantId: 'org_1', ident: 'dev-1' };
+const STATE_KEY = 'interval:connectivity-monitor';
+const at = (hhmm: string) => new Date(`2026-08-26T${hhmm}:00.000Z`);
+
+function build(options: {
+  state?: Record<string, string>;
+  lastSeen: string;
+  silences?: Silence[];
+}) {
+  const calls: string[] = [];
+  const asked: Array<{ after: Map<string, Date>; atLeastS: number }> = [];
+  const { ctx, written, store } = fakeJobContext({
+    devices: {
+      tracked: async () => [VEHICLE],
+      get: async () => null,
+      identWindows: async () => [],
+    },
+    profiles: async () =>
+      new Map([
+        [VEHICLE.deviceId, { config: { connectivity: BUILTIN_CALCULATORS.connectivity } }],
+      ]) as never,
+    telemetry: {
+      latestPositions: async () =>
+        new Map([
+          ['dev-1', { ident: 'dev-1', timestamp: at(options.lastSeen).toISOString() }],
+        ]) as never,
+      range: async () => [],
+      silences: async (after, atLeastS) => {
+        asked.push({ after, atLeastS });
+        return new Map([['dev-1', options.silences ?? []]]);
+      },
+    },
+  });
+  if (options.state) {
+    store.set(`${STATE_KEY}:${VEHICLE.deviceId}`, JSON.stringify(options.state));
+  }
+  const write = ctx.intervals.write;
+  ctx.intervals.write = async (rows) => {
+    calls.push('rows');
+    await write(rows);
+  };
+  const setBatch = ctx.states.setBatch;
+  ctx.states.setBatch = async (writes) => {
+    calls.push('state');
+    await setBatch(writes);
+  };
+  const state = () => JSON.parse(store.get(`${STATE_KEY}:${VEHICLE.deviceId}`) ?? 'null');
+  return { monitor: new ConnectivityMonitor(ctx), written, state, calls, asked };
+}
+
+describe('ConnectivityMonitor reads outages off the stored messages', () => {
+  it('ends an outage at the first message after it, not at the latest one', async () => {
+    const { monitor, written } = build({
+      state: { since: at('10:00').toISOString() },
+      lastSeen: '10:40',
+      silences: [{ begin: at('10:00'), end: at('10:20') }],
+    });
+
+    await monitor.run(at('10:41'));
+
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({ begin: at('10:00'), end: at('10:20') });
+    expect(written[0]?.metrics).toEqual({ duration: 1200 });
+  });
+
+  it('records an outage that began and ended between two runs', async () => {
+    const { monitor, written, asked } = build({
+      state: { seen: at('10:00').toISOString() },
+      lastSeen: '11:00',
+      silences: [{ begin: at('10:10'), end: at('10:40') }],
+    });
+
+    await monitor.run(at('11:01'));
+
+    expect(asked[0]?.after.get('dev-1')).toEqual(at('10:00'));
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({ begin: at('10:10'), end: at('10:40') });
+  });
+
+  it('leaves a gap shorter than the threshold out', async () => {
+    const { monitor, written } = build({
+      state: { seen: at('10:00').toISOString() },
+      lastSeen: '11:00',
+      silences: [{ begin: at('10:10'), end: at('10:20') }],
+    });
+
+    await monitor.run(at('11:01'));
+
+    expect(written).toEqual([]);
+  });
+
+  it('opens a silence from the last message and searches from it next time', async () => {
+    const { monitor, state } = build({
+      state: { seen: at('09:00').toISOString() },
+      lastSeen: '10:00',
+    });
+
+    await expect(monitor.run(at('10:30'))).resolves.toEqual({ opened: 1, closed: 0 });
+    expect(state()).toEqual({ since: at('10:00').toISOString(), seen: at('10:00').toISOString() });
+  });
+
+  it('does not count an open silence twice', async () => {
+    const since = at('10:00').toISOString();
+    const { monitor, asked } = build({ state: { since, seen: since }, lastSeen: '10:00' });
+
+    await expect(monitor.run(at('10:45'))).resolves.toEqual({ opened: 0, closed: 0 });
+    expect(asked).toEqual([]);
+  });
+
+  it('stores the outage before the state that says it is over', async () => {
+    const { monitor, calls } = build({
+      state: { since: at('10:00').toISOString() },
+      lastSeen: '10:40',
+      silences: [{ begin: at('10:00'), end: at('10:20') }],
+    });
+
+    await monitor.run(at('10:41'));
+
+    expect(calls).toEqual(['rows', 'state']);
+  });
+});

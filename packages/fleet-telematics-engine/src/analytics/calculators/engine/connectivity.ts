@@ -1,6 +1,6 @@
 import { toIsoUtc } from '../../../store/index.js';
 import type { IntervalRecord, StateWrite } from '../../context.js';
-import type { JobContext } from '../../jobContext.js';
+import type { JobContext, Silence } from '../../jobContext.js';
 import { calculatorSchema } from './schema.js';
 
 const SLUG = 'connectivity';
@@ -10,8 +10,10 @@ const SLUG = 'connectivity';
 const STATE_KEY = `interval:${SLUG}-monitor`;
 
 interface ConnectivityState {
-  /** When the silence began — the last message we saw. */
+  /** When the current silence began: the last message, while none has come since. */
   since?: string;
+  /** The newest message already searched for silences. */
+  seen?: string;
 }
 
 export interface ConnectivityResult {
@@ -56,19 +58,15 @@ export class ConnectivityMonitor {
       vehicles.map((v) => v.deviceId)
     );
 
-    const rows: IntervalRecord[] = [];
-    const writes: StateWrite[] = [];
-    let opened = 0;
-
+    const watched = [];
     for (const vehicle of vehicles) {
       const definition = (
         profiles.get(vehicle.deviceId)?.config as Record<string, unknown> | undefined
       )?.[SLUG];
       const parsed = calculatorSchema.safeParse({ ...(definition ?? {}), slug: SLUG });
-      if (!parsed.success || !parsed.data.isEnabled) continue;
+      if (!parsed.success || !parsed.data.isEnabled || !vehicle.ident) continue;
 
-      const threshold = parsed.data.behavior.minActiveS;
-      const position = vehicle.ident ? positions.get(vehicle.ident) : undefined;
+      const position = positions.get(vehicle.ident);
       // `toIsoUtc`, not a `Z` glued on: ClickHouse rows arrive zoned already,
       // and `...000ZZ` is an Invalid Date that skipped every vehicle below.
       const lastSeen = position?.timestamp ? new Date(toIsoUtc(position.timestamp)) : null;
@@ -78,43 +76,72 @@ export class ConnectivityMonitor {
       // it is registered and before it is installed.
       if (!lastSeen || Number.isNaN(lastSeen.getTime())) continue;
 
-      const silentFor = (now.getTime() - lastSeen.getTime()) / 1000;
       const state = states.get(vehicle.deviceId)?.get(STATE_KEY) ?? {};
+      const seen = state.seen ?? state.since;
+      watched.push({
+        vehicle,
+        ident: vehicle.ident,
+        calculator: parsed.data,
+        lastSeen,
+        state,
+        seen: seen ? new Date(seen) : null,
+      });
+    }
 
-      if (silentFor >= threshold) {
-        if (!state.since) {
-          // Backdated to the last message, not to the moment this timer noticed:
-          // the silence began when the device stopped, and a report that says
-          // otherwise is off by however long the timer's period is.
-          writes.push({
-            calculatorName: STATE_KEY,
-            deviceKey: vehicle.deviceId,
-            state: { since: lastSeen.toISOString() },
-          });
-          opened += 1;
-        }
-      } else if (state.since) {
-        const begin = new Date(state.since);
-        const seconds = Math.round((lastSeen.getTime() - begin.getTime()) / 1000);
-        if (seconds >= parsed.data.behavior.minDurationS) {
-          rows.push({
-            tenantId: vehicle.tenantId,
-            deviceId: vehicle.deviceId,
-            type: SLUG,
-            severity: parsed.data.severity,
-            begin,
-            end: lastSeen,
-            metrics: { duration: seconds },
-          });
-        }
-        writes.push({ calculatorName: STATE_KEY, deviceKey: vehicle.deviceId, state: {} });
+    // Every silence that ended since the last run is read off the stored
+    // messages, not off two looks at "last seen": the outage ends at the first
+    // message after it rather than at whatever came last before this run, and
+    // one that began and ended between two runs is found at all.
+    const searched = watched.filter((w) => w.seen && w.lastSeen > w.seen);
+    const silences = searched.length
+      ? await this.ctx.telemetry.silences(
+          new Map(searched.map((w) => [w.ident, w.seen as Date])),
+          Math.min(...searched.map((w) => w.calculator.behavior.minActiveS))
+        )
+      : new Map<string, Silence[]>();
+
+    const rows: IntervalRecord[] = [];
+    const writes: StateWrite[] = [];
+    let opened = 0;
+
+    for (const { vehicle, ident, calculator, lastSeen, state, seen } of watched) {
+      const threshold = calculator.behavior.minActiveS;
+      const least = Math.max(threshold, calculator.behavior.minDurationS);
+
+      for (const silence of silences.get(ident) ?? []) {
+        // A message stored after `lastSeen` was read is left for the next run,
+        // which starts searching from `lastSeen`.
+        if (!seen || silence.begin < seen || silence.end > lastSeen) continue;
+        const seconds = Math.round((silence.end.getTime() - silence.begin.getTime()) / 1000);
+        if (seconds < least) continue;
+        rows.push({
+          tenantId: vehicle.tenantId,
+          deviceId: vehicle.deviceId,
+          type: SLUG,
+          severity: calculator.severity,
+          begin: silence.begin,
+          end: silence.end,
+          metrics: { duration: seconds },
+        });
+      }
+
+      const last = lastSeen.toISOString();
+      const silent = (now.getTime() - lastSeen.getTime()) / 1000 >= threshold;
+      // Backdated to the last message, not to the moment this timer noticed:
+      // the silence began when the device stopped, and a report that says
+      // otherwise is off by however long the timer's period is.
+      if (silent && state.since !== last) opened += 1;
+
+      const next: ConnectivityState = silent ? { since: last, seen: last } : { seen: last };
+      if (next.since !== state.since || next.seen !== state.seen) {
+        writes.push({ calculatorName: STATE_KEY, deviceKey: vehicle.deviceId, state: next });
       }
     }
 
+    // Rows before state: dying between the two searches the same messages
+    // again, and `intervals.write` skips what it already holds.
+    if (rows.length > 0) await this.ctx.intervals.write(rows);
     if (writes.length > 0) await this.ctx.states.setBatch(writes);
-    if (rows.length > 0) {
-      await this.ctx.intervals.write(rows);
-    }
 
     return { opened, closed: rows.length };
   }

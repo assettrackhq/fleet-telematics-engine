@@ -28,7 +28,11 @@ function setup(
       get: async () => vehicle,
       identWindows: async () => [{ ident: 'dev-1', from: FROM, to: TO }],
     },
-    telemetry: { latestPositions: async () => new Map(), range: range as never },
+    telemetry: {
+      latestPositions: async () => new Map(),
+      range: range as never,
+      silences: async () => new Map(),
+    },
     profiles: async () => new Map([['veh_1', { config: config.current }]]) as never,
     intervals: { write: async () => {}, removeEngineWritten },
   });

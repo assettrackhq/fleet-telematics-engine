@@ -28,6 +28,7 @@ function build(timestamp: string) {
     telemetry: {
       latestPositions: async () => new Map([['dev-1', { ident: 'dev-1', timestamp }]]) as never,
       range: async () => [],
+      silences: async () => new Map(),
     },
   });
   ctx.states.setBatch = setBatch;
@@ -43,7 +44,9 @@ describe('ConnectivityMonitor', () => {
 
     await expect(monitor.run(NOW)).resolves.toEqual({ opened: 1, closed: 0 });
     expect(setStatesBatch).toHaveBeenCalledWith([
-      expect.objectContaining({ state: { since: '2026-08-26T10:00:00.000Z' } }),
+      expect.objectContaining({
+        state: { since: '2026-08-26T10:00:00.000Z', seen: '2026-08-26T10:00:00.000Z' },
+      }),
     ]);
   });
 });
