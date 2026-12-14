@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.0
+
+- A measurement sensor definition takes `extend: true` to continue its calibration curve past both
+  ends instead of clamping. Without it the curve clamps, as before.
+- `bits(x, from, 53)` and `signed(x, 53)` keep every bit; at the full width of 53 they used to lose
+  the lowest one or answer 0.
+- **Breaking:** `??` next to `||` or `&&` without parentheses (`$a || $b ?? 7`) is refused when the
+  expression compiles, as in JavaScript. Write `($a || $b) ?? 7` or `$a || ($b ?? 7)`.
+
+## 0.6.0
+
+- A trip, idle or other interval closes at the last active message once the vehicle reports the
+  condition stopped, so silence after an ignition-off no longer joins two drives into one.
+- An interval's route keeps at most about 10,000 points: past that every second point is dropped and
+  the last fix is always kept.
+- Interval rows are written before engine state, so a failed row write is retried instead of lost.
+- The connectivity monitor records every silence of at least its threshold, not only the latest one,
+  and counts a unit that sends messages without a fix as connected.
+- **Breaking:** the telemetry port gains a required `silences(after, atLeastS)`.
+
 ## 0.5.0
 
 - `calibrate(value, points, { extend: true })` continues the slope of the first two points below
