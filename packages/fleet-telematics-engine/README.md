@@ -20,18 +20,18 @@ npm install @clickhouse/client
 
 ## What is inside
 
-| Area | Exports |
-|---|---|
-| Ingest | `FlespiProvider`, `TraccarProvider`, `GenericHttpProvider`, `registerProvider`, `getProvider`; the normalizer |
-| Sensors | sensor definitions, units, calibration tables, expressions over raw parameters |
-| Batch pipeline | `processMessagesBatch`: messages and prior calculator state in, events and new state out |
-| Calculators | trips, idle, speeding, harsh driving, fuel, eco driving, geofences |
-| Interval engine | `IntervalEngine`, `IntervalSweeper`, `ConnectivityMonitor`, `IntervalBackfill` |
-| Profiles | `DEFAULT_PROFILES`, `LAYER_SCHEMAS`: thresholds per device, with defaults |
-| Scoring | penalty-to-score curve, violation vocabulary |
-| Geometry | haversine distance, point-in-polygon, point-in-circle |
-| Storage | `TelemetryStore` and its row, track and stats types |
-| Ports | `StateStore`, `EngineContext`, `JobContext`: what the host application implements |
+| Area            | Exports                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| Ingest          | `FlespiProvider`, `TraccarProvider`, `GenericHttpProvider`, `registerProvider`, `getProvider`; the normalizer |
+| Sensors         | sensor definitions, units, calibration tables, expressions over raw parameters                                |
+| Batch pipeline  | `processMessagesBatch`: messages and prior calculator state in, events and new state out                      |
+| Calculators     | trips, idle, speeding, harsh driving, fuel, eco driving, geofences                                            |
+| Interval engine | `IntervalEngine`, `IntervalSweeper`, `ConnectivityMonitor`, `IntervalBackfill`                                |
+| Profiles        | `DEFAULT_PROFILES`, `LAYER_SCHEMAS`: thresholds per device, with defaults                                     |
+| Scoring         | penalty-to-score curve, violation vocabulary                                                                  |
+| Geometry        | haversine distance, point-in-polygon, point-in-circle                                                         |
+| Storage         | `TelemetryStore` and its row, track and stats types                                                           |
+| Ports           | `StateStore`, `EngineContext`, `JobContext`: what the host application implements                             |
 
 The library has no server, scheduler or database connection of its own. Storage, configuration
 lookup and scheduling are ports that the host supplies.

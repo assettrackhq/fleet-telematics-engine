@@ -6,13 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/dist",
-      "!**/coverage",
-      "!**/*.tsbuildinfo",
-      "!pnpm-lock.yaml"
-    ]
+    "includes": ["**", "!**/dist", "!**/coverage", "!**/*.tsbuildinfo", "!pnpm-lock.yaml"]
   },
   "formatter": {
     "enabled": true,
@@ -49,10 +43,7 @@
         "noConsole": {
           "level": "warn",
           "options": {
-            "allow": [
-              "warn",
-              "error"
-            ]
+            "allow": ["warn", "error"]
           }
         },
         "noShadowRestrictedNames": "off",
@@ -77,11 +68,7 @@
         "noLabelWithoutControl": {
           "level": "warn",
           "options": {
-            "inputComponents": [
-              "Checkbox",
-              "Input",
-              "Switch"
-            ]
+            "inputComponents": ["Checkbox", "Input", "Switch"]
           }
         },
         "useButtonType": "warn",
@@ -126,10 +113,7 @@
       }
     },
     {
-      "includes": [
-        "apps/frontend/**",
-        "apps/admin/**"
-      ],
+      "includes": ["apps/frontend/**", "apps/admin/**"],
       "linter": {
         "rules": {
           "style": {

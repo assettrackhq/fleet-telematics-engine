@@ -101,7 +101,10 @@ For ClickHouse as telemetry storage, run
 ```ts
 import { createEngineClient, verifyWebhookSignature } from 'fleet-telematics-sdk';
 
-const engine = createEngineClient({ baseUrl: 'http://localhost:8080', apiKey: process.env.ENGINE_KEY! });
+const engine = createEngineClient({
+  baseUrl: 'http://localhost:8080',
+  apiKey: process.env.ENGINE_KEY!,
+});
 
 await engine.putDevice('356307042441013', { label: 'Van 12' });
 await engine.putGeofence('depot', { type: 'circle', lat: 59.3293, lon: 18.0686, radiusM: 150 });
@@ -124,29 +127,29 @@ The full HTTP API is in [docs/api.md](docs/api.md).
 
 ## Configuration
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `DATABASE_URL` | required | Postgres connection string |
-| `ENGINE_ADMIN_TOKEN` | required | Bearer token for tenant management, at least 16 characters |
-| `PORT`, `HOST` | `8080`, `0.0.0.0` | Listen address |
-| `LOG_LEVEL` | `info` | `fatal` … `trace`, or `silent` |
-| `TELEMETRY_BACKEND` | `postgres` | `postgres` or `clickhouse` |
-| `CLICKHOUSE_URL` | | Required when the backend is `clickhouse` |
-| `CLICKHOUSE_DATABASE` | `fleet_telematics` | |
-| `CLICKHOUSE_USERNAME`, `CLICKHOUSE_PASSWORD` | | |
-| `CLICKHOUSE_TTL_DAYS` | `90` | Retention of raw telemetry |
-| `SWEEP_INTERVAL_SECONDS` | `300` | How often open intervals of silent devices are closed |
-| `CONNECTIVITY_INTERVAL_SECONDS` | `60` | How often devices are checked for going offline |
-| `WEBHOOK_POLL_SECONDS` | `2` | How often pending webhook deliveries are sent |
-| `STREAM_KEEPALIVE_SECONDS` | `25` | Keep-alive on idle SSE connections |
+| Variable                                     | Default            | Meaning                                                    |
+| -------------------------------------------- | ------------------ | ---------------------------------------------------------- |
+| `DATABASE_URL`                               | required           | Postgres connection string                                 |
+| `ENGINE_ADMIN_TOKEN`                         | required           | Bearer token for tenant management, at least 16 characters |
+| `PORT`, `HOST`                               | `8080`, `0.0.0.0`  | Listen address                                             |
+| `LOG_LEVEL`                                  | `info`             | `fatal` … `trace`, or `silent`                             |
+| `TELEMETRY_BACKEND`                          | `postgres`         | `postgres` or `clickhouse`                                 |
+| `CLICKHOUSE_URL`                             |                    | Required when the backend is `clickhouse`                  |
+| `CLICKHOUSE_DATABASE`                        | `fleet_telematics` |                                                            |
+| `CLICKHOUSE_USERNAME`, `CLICKHOUSE_PASSWORD` |                    |                                                            |
+| `CLICKHOUSE_TTL_DAYS`                        | `90`               | Retention of raw telemetry                                 |
+| `SWEEP_INTERVAL_SECONDS`                     | `300`              | How often open intervals of silent devices are closed      |
+| `CONNECTIVITY_INTERVAL_SECONDS`              | `60`               | How often devices are checked for going offline            |
+| `WEBHOOK_POLL_SECONDS`                       | `2`                | How often pending webhook deliveries are sent              |
+| `STREAM_KEEPALIVE_SECONDS`                   | `25`               | Keep-alive on idle SSE connections                         |
 
 ## Packages
 
-| Package | Licence | What it does |
-|---|---|---|
+| Package                                                       | Licence    | What it does                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`fleet-telematics-engine`](packages/fleet-telematics-engine) | Apache-2.0 | The library: ingest adapters (flespi, Traccar, generic), sensor mapping and calibration, trip detection, idle, speeding, harsh driving, fuel, geofences, scoring, and telemetry storage on Postgres or ClickHouse. No I/O of its own; everything goes through ports. |
-| [`fleet-telematics-sdk`](packages/fleet-telematics-sdk) | Apache-2.0 | Typed HTTP client, webhook signature check, SSE reader |
-| [`apps/server`](apps/server) | AGPL-3.0 | The standalone service, shipped as a Docker image |
+| [`fleet-telematics-sdk`](packages/fleet-telematics-sdk)       | Apache-2.0 | Typed HTTP client, webhook signature check, SSE reader                                                                                                                                                                                                               |
+| [`apps/server`](apps/server)                                  | AGPL-3.0   | The standalone service, shipped as a Docker image                                                                                                                                                                                                                    |
 
 The library and the SDK are Apache-2.0, so they can go into closed products. The server is AGPL-3.0: if
 you modify it and offer it over a network, publish your changes. Calling an unmodified server
