@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { distanceToLine, haversineDistance, isPointInGeofence } from '../geometry.js';
+import {
+  distanceToLine,
+  haversineDistance,
+  isPointInGeofence,
+  isPointNearGeofence,
+} from '../geometry.js';
 
 const polygon = {
   type: 'POLYGON',
@@ -104,9 +109,60 @@ describe('isPointInGeofence', () => {
     ).toBeCloseTo(22.2, 0);
   });
 
+  it('a line across 180° holds only what is near it, from either side of the earth', () => {
+    const across = line([
+      [179.99, 10],
+      [-179.99, 10],
+    ]);
+    expect(isPointInGeofence(10, 180, across)).toBe(true);
+    expect(isPointInGeofence(10, -179.995, across)).toBe(true);
+    // On the same parallel at 0°: the segment taken through Greenwich instead.
+    expect(isPointInGeofence(10, 0, across)).toBe(false);
+    expect(isPointInGeofence(10, 90, across)).toBe(false);
+  });
+
   it('a line missing its width or its positions contains nothing', () => {
     expect(isPointInGeofence(50, 10.005, { ...road, radius: null })).toBe(false);
     expect(isPointInGeofence(50, 10, line([[10, 50]]))).toBe(false);
     expect(isPointInGeofence(50, 10, { ...road, geometry: null })).toBe(false);
+  });
+});
+
+describe('isPointNearGeofence', () => {
+  it('holds a circle out to its band and no further', () => {
+    expect(isPointNearGeofence(50 + north(1020), 10, circle, 25)).toBe(true);
+    expect(isPointNearGeofence(50 + north(1030), 10, circle, 25)).toBe(false);
+  });
+
+  it('holds a polygon within the band of its outline, on the outside', () => {
+    expect(isPointNearGeofence(50 - north(20), 10.5, polygon, 25)).toBe(true);
+    expect(isPointNearGeofence(50 - north(30), 10.5, polygon, 25)).toBe(false);
+  });
+
+  it('holds a line to its width and the band', () => {
+    expect(isPointNearGeofence(50 + north(70), 10.005, road, 25)).toBe(true);
+    expect(isPointNearGeofence(50 + north(80), 10.005, road, 25)).toBe(false);
+  });
+
+  it('holds a point just inside a hole', () => {
+    const holed = {
+      ...polygon,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          polygon.geometry.coordinates[0],
+          [
+            [10.4, 50.4],
+            [10.6, 50.4],
+            [10.6, 50.6],
+            [10.4, 50.6],
+            [10.4, 50.4],
+          ],
+        ],
+      },
+    };
+    expect(isPointInGeofence(50.4 + north(10), 10.5, holed)).toBe(false);
+    expect(isPointNearGeofence(50.4 + north(10), 10.5, holed, 25)).toBe(true);
+    expect(isPointNearGeofence(50.5, 10.5, holed, 25)).toBe(false);
   });
 });
