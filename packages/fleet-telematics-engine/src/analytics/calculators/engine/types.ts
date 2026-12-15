@@ -1,6 +1,7 @@
 import type { NormalizedMessage } from '../../../ingest/index.js';
 import type { GpsHarshState } from './gpsHarshState.js';
 import type { PartitionedState } from './partitions.js';
+import type { ZoneMemory } from './zoneTracking.js';
 
 export interface VehicleMessages {
   vehicleId: string;
@@ -39,6 +40,6 @@ export interface EngineResult {
 export interface EngineStateWrite {
   calculatorName: string;
   deviceKey: string;
-  state: PartitionedState | GpsHarshState;
+  state: PartitionedState | GpsHarshState | ZoneMemory;
   ttlSeconds: number;
 }

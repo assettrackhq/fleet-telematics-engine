@@ -57,25 +57,33 @@ export function isPointInCircle(
   return distance <= radius;
 }
 
+/** A longitude difference taken the short way round, in [-180, 180). */
+export function shortLon(delta: number): number {
+  return ((((delta + 180) % 360) + 360) % 360) - 180;
+}
+
 /**
  * Distance in metres from a point to the nearest point of a GeoJSON
  * LineString (`[lon, lat]` positions). Each segment is projected in a local
  * equirectangular frame centred on the point, which is accurate at corridor
  * widths; a degenerate segment is its endpoint.
+ *
+ * A segment's start is placed the short way from the point and its end the
+ * short way from its start. Placing both ends the short way from the point
+ * would turn a segment across 180° (170 to -170) into one across 0° for a
+ * point on the far side of the earth.
  */
 export function distanceToLine(lat: number, lon: number, line: [number, number][]): number {
   const R = 6371000;
   const kx = R * Math.cos(toRad(lat));
-  // The longitude difference is taken the short way round, so a point just
-  // east of 180° measures against a vertex just west of it as a few metres.
-  const x = (p: [number, number]) => toRad(((((p[0] - lon) % 360) + 540) % 360) - 180) * kx;
-  const y = (p: [number, number]) => toRad(p[1] - lat) * R;
   let best = Number.POSITIVE_INFINITY;
   for (let i = 1; i < line.length; i++) {
-    const ax = x(line[i - 1]);
-    const ay = y(line[i - 1]);
-    const dx = x(line[i]) - ax;
-    const dy = y(line[i]) - ay;
+    const a = line[i - 1];
+    const b = line[i];
+    const ax = toRad(shortLon(a[0] - lon)) * kx;
+    const ay = toRad(a[1] - lat) * R;
+    const dx = toRad(shortLon(b[0] - a[0])) * kx;
+    const dy = toRad(b[1] - a[1]) * R;
     const len2 = dx * dx + dy * dy;
     const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
     best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
@@ -137,5 +145,53 @@ export function isPointInGeofence(lat: number, lon: number, geofence: GeofenceSh
     }
   }
 
+  return false;
+}
+
+/** Every ring of a POLYGON geofence, outlines and holes alike, of all its parts. */
+function ringsOf(geometry: unknown): Ring[] {
+  const geo = geometry as { type?: string; coordinates?: unknown } | null;
+  if (!geo || !Array.isArray(geo.coordinates)) return [];
+  if (geo.type === 'Polygon') return geo.coordinates as Ring[];
+  if (geo.type === 'MultiPolygon') return (geo.coordinates as Ring[][]).flat();
+  return [];
+}
+
+/**
+ * Inside the geofence, or outside it by no more than `bandM` metres: within
+ * `bandM` of a polygon's edge (a hole's too, so a point just inside a hole
+ * still counts), of a circle's rim or of a corridor's side.
+ *
+ * The test a vehicle already inside is held to, so a fix that wanders a few
+ * metres across the boundary while it stands still does not leave the zone.
+ */
+export function isPointNearGeofence(
+  lat: number,
+  lon: number,
+  geofence: GeofenceShape,
+  bandM: number
+): boolean {
+  if (isPointInGeofence(lat, lon, geofence)) return true;
+  if (geofence.type === 'CIRCLE') {
+    if (geofence.centerLat == null || geofence.centerLon == null || geofence.radius == null) {
+      return false;
+    }
+    return isPointInCircle(
+      lat,
+      lon,
+      geofence.centerLat,
+      geofence.centerLon,
+      geofence.radius + bandM
+    );
+  }
+  if (geofence.type === 'LINE') {
+    return (
+      geofence.radius != null &&
+      isPointInGeofence(lat, lon, { ...geofence, radius: geofence.radius + bandM })
+    );
+  }
+  if (geofence.type === 'POLYGON') {
+    return ringsOf(geofence.geometry).some((ring) => distanceToLine(lat, lon, ring) <= bandM);
+  }
   return false;
 }

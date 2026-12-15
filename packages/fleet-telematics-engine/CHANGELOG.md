@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.12.0
+
+- The engine remembers each vehicle's geofences between batches, under the state key
+  `geofence-memory` (`ZONE_MEMORY_KEY`): the last fix it accepted and the geofences that fix was in.
+  It is written once per vehicle per batch while the fleet has geofences, with the interval states'
+  TTL.
+- A vehicle already in a geofence stays in it until it is more than `ZONE_BAND_M` (25 m) outside:
+  past a circle's rim, a polygon's outline or a hole's edge, or a corridor's side. Entering still
+  takes the exact shape.
+- A fix that is not a position neither moves a vehicle into a geofence nor out of one: with
+  `positionValid` false, fewer than `ZONE_MIN_SATELLITES` (3) satellites or an HDOP above
+  `ZONE_MAX_HDOP` (5). The vehicle keeps the geofences of the last fix that passed, and a message
+  without coordinates is still in none.
+- A geofence the straight line between two accepted fixes passes through counts for the later
+  message, when neither fix is in it, the fixes are at most `ZONE_CROSSING_MAX_GAP_S` (120 s) and
+  `ZONE_CROSSING_MAX_M` (5 km) apart. A zone alert with no dwell fires on a gate driven through
+  between two reports; a visit still needs its minute inside.
+- Each geofence is tested against its bounding box first, its band and width included, so a fleet
+  with hundreds of zones measures only the few near the vehicle.
+- `distanceToLine` places each segment's end the short way from its start: a segment across 180°
+  no longer reads as one across 0° for a point on the far side of the earth, so a `LINE` geofence
+  may cross 180°.
+- `isPointNearGeofence(lat, lon, geofence, bandM)` and `shortLon(delta)` are exported.
+
 ## 0.11.0
 
 - `ConnectivityMonitor` pairs every `:start` with an `:end`. A silence is opened once it has lasted

@@ -82,11 +82,11 @@ export class IntervalEngine {
       for (const runner of calculators) slugs.add(runner.slug);
     }
 
-    const { states: statesByVehicle, gps: gpsByVehicle } = await loadStates(
-      this.ctx,
-      [...slugs],
-      [...runnersByVehicle.keys()]
-    );
+    const {
+      states: statesByVehicle,
+      gps: gpsByVehicle,
+      zones: zonesByVehicle,
+    } = await loadStates(this.ctx, [...slugs], [...runnersByVehicle.keys()]);
 
     // What each state looked like on the way in. A vehicle parked overnight
     // still arrives in every webhook, and rewriting an unchanged document for
@@ -113,6 +113,7 @@ export class IntervalEngine {
         accumulators: accumulators.get(entry.vehicleId),
         version: versionsByVehicle.get(entry.vehicleId) ?? null,
         gpsLoaded: gpsByVehicle.get(entry.vehicleId),
+        zonesLoaded: zonesByVehicle.get(entry.vehicleId),
         ttlSeconds: STATE_TTL_SECONDS,
         asLoaded,
         transitions,

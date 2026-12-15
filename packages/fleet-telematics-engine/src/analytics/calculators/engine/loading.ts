@@ -4,6 +4,7 @@ import { GPS_HARSH_STATE_KEY, type GpsHarshState } from './gpsHarshState.js';
 import type { PartitionedState } from './partitions.js';
 import type { GeofenceShape } from './selectors.js';
 import type { VehicleMessages } from './types.js';
+import { ZONE_MEMORY_KEY, type ZoneMemory } from './zoneTracking.js';
 
 /**
  * Batch data loading for one engine pass.
@@ -20,10 +21,11 @@ export async function loadStates(
 ): Promise<{
   states: Map<string, Map<string, PartitionedState>>;
   gps: Map<string, GpsHarshState>;
+  zones: Map<string, ZoneMemory>;
 }> {
-  // The GPS fallback's memory rides along in the same read.
-  const byDevice = await ctx.states.getBatch<PartitionedState | GpsHarshState>(
-    [...slugs.map((slug) => `interval:${slug}`), GPS_HARSH_STATE_KEY],
+  // The GPS fallback's and the geofences' memories ride along in the same read.
+  const byDevice = await ctx.states.getBatch<PartitionedState | GpsHarshState | ZoneMemory>(
+    [...slugs.map((slug) => `interval:${slug}`), GPS_HARSH_STATE_KEY, ZONE_MEMORY_KEY],
     vehicleIds
   );
 
@@ -33,6 +35,7 @@ export async function loadStates(
   // interval spanning two of them was lost entirely.
   const states = new Map<string, Map<string, PartitionedState>>();
   const gps = new Map<string, GpsHarshState>();
+  const zones = new Map<string, ZoneMemory>();
   for (const vehicleId of vehicleIds) {
     const forVehicle = byDevice.get(String(vehicleId));
     const perCalculator = new Map<string, PartitionedState>();
@@ -42,8 +45,10 @@ export async function loadStates(
     states.set(vehicleId, perCalculator);
     const remembered = forVehicle?.get(GPS_HARSH_STATE_KEY);
     if (remembered) gps.set(vehicleId, remembered as GpsHarshState);
+    const placed = forVehicle?.get(ZONE_MEMORY_KEY);
+    if (placed) zones.set(vehicleId, placed as ZoneMemory);
   }
-  return { states, gps };
+  return { states, gps, zones };
 }
 
 /**

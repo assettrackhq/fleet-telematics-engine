@@ -4,7 +4,6 @@ import type { DriverSpan } from './drivers.js';
 import { driverAt } from './drivers.js';
 import { GpsHarshFallback, type GpsHarshState } from './gpsHarshState.js';
 import {
-  geofencesContaining,
   hasOpen,
   type PartitionedState,
   partitionsFor,
@@ -14,6 +13,7 @@ import {
 import type { CalculatorRunner } from './runner.js';
 import type { GeofenceShape } from './selectors.js';
 import type { EngineStateWrite, IntervalTransition, VehicleMessages } from './types.js';
+import { type ZoneMemory, ZoneTracker } from './zoneTracking.js';
 
 /**
  * Everything one vehicle's pass needs, resolved by the engine before the
@@ -30,6 +30,7 @@ export interface StepVehicleContext {
   /** The profile version the calculators ran under, stamped onto point rows. */
   version: number | null;
   gpsLoaded: GpsHarshState | undefined;
+  zonesLoaded: ZoneMemory | undefined;
   ttlSeconds: number;
   /**
    * Each state as serialised on the way in, keyed `vehicleId:slug`. Compared
@@ -59,10 +60,12 @@ export function stepVehicle(ctx: StepVehicleContext): void {
   // webhook carrying one message per vehicle still has a pair.
   const gps = GpsHarshFallback.for(calculators, ctx.definitions, ctx.gpsLoaded);
 
+  const zones = new ZoneTracker(ctx.fleetGeofences, ctx.zonesLoaded);
+
   let previous: NormalizedMessage | null = null;
   for (const message of entry.messages) {
     // Once per message, not once per calculator per partition.
-    const inside = geofencesContaining(message, ctx.fleetGeofences);
+    const inside = zones.step(message);
 
     for (const runner of calculators) {
       const partitioned = states.get(runner.slug) ?? {};
@@ -153,6 +156,7 @@ export function stepVehicle(ctx: StepVehicleContext): void {
   }
 
   if (gps?.changed) ctx.stateWrites.push(gps.stateWrite(entry.vehicleId, ctx.ttlSeconds));
+  if (zones.changed) ctx.stateWrites.push(zones.stateWrite(entry.vehicleId, ctx.ttlSeconds));
 
   for (const [slug, partitioned] of states) {
     const serialised = JSON.stringify(partitioned);
