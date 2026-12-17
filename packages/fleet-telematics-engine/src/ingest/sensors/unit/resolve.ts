@@ -72,10 +72,15 @@ export function effectiveMappingConfig(value: unknown): SensorConfig {
 const plain = (value: unknown): unknown =>
   value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 
-/** A definition as it reads: an empty calibration curve is no curve. */
+/**
+ * A definition as it reads: an empty calibration curve is no curve, and
+ * `extend: false` is the schema's default, which a parsed definition carries
+ * and a compiled sensor list never writes.
+ */
 function comparable(definition: unknown): unknown {
   const copy = plain(definition) as Record<string, unknown>;
   if (Array.isArray(copy?.calibration) && copy.calibration.length === 0) delete copy.calibration;
+  if (copy?.extend === false) delete copy.extend;
   return copy;
 }
 
