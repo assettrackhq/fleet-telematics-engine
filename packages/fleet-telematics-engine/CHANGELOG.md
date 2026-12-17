@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1
+
+- `planMappingSensors` plans a mapping that went through `sensorDefinitionsSchema` again. Since 0.5.0
+  the schema fills in `extend: false` on every measurement sensor, which a compiled sensor list never
+  writes, so any stored mapping with a measurement sensor answered `null`. A mapping with
+  `extend: true` still answers `null`: a sensor list cannot say it.
+
 ## 0.12.0
 
 - The engine remembers each vehicle's geofences between batches, under the state key
